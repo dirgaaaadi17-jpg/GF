@@ -23,4 +23,1825 @@
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-sky-50
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-white shadow-lg shadow-sky-500/20">
+          FF
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">FormFlow AutoFill</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">v0.6 Offline Pro</span>
+          </div>
+          <p class="text-xs text-slate-400">100% Offline • Multi-Section Screening • Gender-Synced • Bulk List Mapper</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnWakeLock" onclick="toggleWakeLock()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 flex items-center gap-1.5 transition">
+          <span id="wakeDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="wakeText">Anti-Sleep: OFF</span>
+        </button>
+        <button onclick="resetAllData()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-950/60 hover:bg-rose-900/70 border border-rose-800/60 text-rose-300 transition">
+          Reset Data
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVIGATION TABS -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex border-t border-slate-800/80 overflow-x-auto">
+      <button onclick="switchTab(1)" id="tabBtn1" class="tab-active px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition flex items-center gap-2">
+        <span class="w-5 h-5 rounded-full bg-sky-500/20 text-sky-400 text-xs flex items-center justify-center">1</span>
+        Input & Struktur Form
+      </button>
+      <button onclick="switchTab(2)" id="tabBtn2" class="px-4 py-3 text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+        <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-xs flex items-center justify-center">2</span>
+        Screening, Target & Custom Jawaban
+      </button>
+      <button onclick="switchTab(3)" id="tabBtn3" class="px-4 py-3 text-xs sm:text-sm font-semibold text-slate-400 hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+        <span class="w-5 h-5 rounded-full bg-slate-800 text-slate-400 text-xs flex items-center justify-center">3</span>
+        Eksekusi Batch & Export Worker
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== TAB 1: INPUT & STRUKTUR FORM ==================== -->
+    <section id="tab1" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Left Column: URL & Preset -->
+        <div class="lg:col-span-2 space-y-5">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="font-bold text-white text-base">1. Link Target Google Form</h2>
+              <span class="text-xs text-slate-400">Otomatis konversi <code class="text-sky-400">/viewform</code> &rarr; <code class="text-emerald-400">/formResponse</code></span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="formUrlInput" type="text" placeholder="https://docs.google.com/forms/d/e/1FAIpQLSc.../viewform"
+                class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 mono"
+                oninput="updateFormUrl(this.value)" />
+              <button onclick="loadPreset('rsvp')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold whitespace-nowrap transition">
+                Preset: Form RSVP
+              </button>
+              <button onclick="loadPreset('skripsi')" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold whitespace-nowrap transition">
+                Preset: Skripsi Screening
+              </button>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-400">Endpoint Pengiriman POST:</span>
+              <span id="resolvedEndpoint" class="mono text-emerald-400 break-all">Belum diatur</span>
+            </div>
+          </div>
+
+          <!-- Source HTML Parser -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-bold text-white text-base">2. Import Struktur Asli dari Source HTML (<code class="text-sky-400">FB_PUBLIC_LOAD_DATA_</code>)</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Buka link <code class="text-slate-300">/viewform</code> target &rarr; tekan <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Ctrl+U</kbd> &rarr; <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Ctrl+A</kbd> &rarr; <kbd class="px-1.5 py-0.5 bg-slate-800 rounded text-slate-200">Ctrl+C</kbd> &rarr; Tempel di bawah.</p>
+              </div>
+              <button onclick="parseHtmlSource()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-lg shadow-sky-500/20 transition">
+                Baca Struktur Form
+              </button>
+            </div>
+
+            <textarea id="rawHtmlInput" rows="5" placeholder="Tempel seluruh source code HTML halaman Google Form di sini untuk mengekstrak entry.xxxxxxxxx, pemisah halaman, dan percabangan screening..."
+              class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-sky-500 mono"></textarea>
+
+            <div id="parseStatus" class="hidden text-xs rounded-xl p-3 border"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Parsed Questions Summary -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-white text-sm">Struktur Terbaca</h3>
+              <span id="questionCountBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-400 font-semibold">0 Pertanyaan</span>
+            </div>
+            <p id="formTitleDisplay" class="text-xs text-slate-400 italic">Belum ada form dimuat.</p>
+
+            <div id="parsedListContainer" class="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <button onclick="switchTab(2)" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold shadow-lg transition">
+            Lanjut ke Aturan Jawaban &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SCREENING, TARGET & CUSTOM JAWABAN ==================== -->
+    <section id="tab2" class="hidden space-y-6">
+
+      <!-- SECTION A: SCREENING & PAGE ROUTING -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-white text-base flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-xs">Langkah 2A</span>
+              Screening Gate & Rute Multi-Halaman
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Jika form memiliki pertanyaan penyaring di awal, kunci opsi yang lolos agar tidak langsung terlempar ke Submit.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="lockPassScreening()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+              Kunci 100% Lolos Screening
+            </button>
+          </div>
+        </div>
+
+        <div id="screeningContainer" class="space-y-3">
+          <!-- Screening rules rendered here -->
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400">Simulasi Rute <code class="text-sky-400">pageHistory</code> Lolos:</span>
+            <span id="pageHistoryPreview" class="mono font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">0</span>
+          </div>
+          <span id="sectionSummaryText" class="text-slate-400">Total 1 Halaman</span>
+        </div>
+      </div>
+
+      <!-- SECTION B: TARGET JUMLAH RESPONDEN (MOVED HERE AFTER SCREENING) -->
+      <div class="bg-gradient-to-r from-slate-900 via-slate-900 to-indigo-950/40 border border-sky-500/30 rounded-2xl p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="font-bold text-white text-base flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 text-xs">Langkah 2B</span>
+              Target Jumlah Responden
+            </h2>
+            <p class="text-xs text-slate-400">Menentukan jumlah baris daftar nama/esai yang dibutuhkan dan total pengiriman batch.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl overflow-hidden">
+              <button onclick="adjustTarget(-5)" class="px-3 py-2 text-slate-400 hover:text-white hover:bg-slate-800 text-sm font-bold">-</button>
+              <input id="targetCountInput" type="number" min="1" max="5000" value="20"
+                onchange="setTargetCount(this.value)"
+                class="w-20 bg-transparent text-center font-bold text-white text-sm focus:outline-none mono" />
+              <button onclick="adjustTarget(5)" class="px-3 py-2 text-slate-400 hover:text-white hover:bg-slate-800 text-sm font-bold">+</button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button onclick="setTargetCount(10)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">10</button>
+              <button onclick="setTargetCount(20)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">20</button>
+              <button onclick="setTargetCount(50)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">50</button>
+              <button onclick="setTargetCount(100)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">100</button>
+              <button onclick="setTargetCount(200)" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">200</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION C: QUESTIONS CONFIGURATION -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-bold text-white text-base flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-400 text-xs">Langkah 2C</span>
+            Konfigurasi Jawaban per Pertanyaan
+          </h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="applyGlobalPreset('positive')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
+              Bobot: Condong Positif (4-5)
+            </button>
+            <button onclick="applyGlobalPreset('equal')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-200">
+              Bobot: Acak Merata
+            </button>
+          </div>
+        </div>
+
+        <div id="questionsConfigContainer" class="space-y-5">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button onclick="switchTab(3)" class="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-sm font-bold shadow-lg transition">
+          Lanjut ke Eksekusi & Pratinjau &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: EKSEKUSI BATCH & EXPORT ==================== -->
+    <section id="tab3" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Execution Control Panel -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h2 class="font-bold text-white text-base">Kontrol Eksekusi Unattended</h2>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1 font-medium">Mode Eksekusi</label>
+              <select id="execModeSelect" onchange="saveState()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white font-medium focus:outline-none focus:border-sky-500">
+                <option value="live">Live POST ke Google Form (Kirim Asli)</option>
+                <option value="sim">Simulasi Lokal (Dry Run / Tes Data)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-slate-400 mb-1">Jeda Min (detik)</label>
+                <input id="delayMinInput" type="number" step="0.5" min="0.2" value="1.5" onchange="saveState()"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white mono" />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Jeda Max (detik)</label>
+                <input id="delayMaxInput" type="number" step="0.5" min="0.5" value="4.0" onchange="saveState()"
+                  class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-white mono" />
+              </div>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+              <span class="text-slate-400">Target Responden (dari Tab 2):</span>
+              <span id="tab3TargetDisplay" class="font-bold text-sky-400 mono text-sm">20</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <span id="runStatusLabel" class="text-slate-400 font-medium">Siap dijalankan</span>
+              <span id="progressCounter" class="mono font-bold text-white">0 / 20</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div id="progressBar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="countdownLabel" class="text-[11px] text-slate-500 mono h-4"></p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btnStartRun" onclick="startBatchExecution()" class="col-span-2 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition">
+              Mulai Pengisian Otomatis
+            </button>
+            <button id="btnPauseRun" onclick="togglePauseExecution()" disabled class="py-2 rounded-xl bg-amber-600/80 disabled:opacity-40 text-white text-xs font-semibold transition">
+              Pause
+            </button>
+            <button id="btnStopRun" onclick="stopBatchExecution()" disabled class="py-2 rounded-xl bg-rose-600/80 disabled:opacity-40 text-white text-xs font-semibold transition">
+              Stop
+            </button>
+          </div>
+
+          <div class="border-t border-slate-800 pt-3 space-y-2">
+            <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Export & Worker Terminal</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="previewBatchData()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 border border-slate-700">
+                Generate Pratinjau
+              </button>
+              <button onclick="exportCSV()" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 border border-slate-700">
+                Download CSV
+              </button>
+              <button onclick="openNodeModal()" class="col-span-2 py-2 px-3 rounded-xl bg-indigo-950/80 hover:bg-indigo-900/80 text-xs font-semibold text-indigo-300 border border-indigo-700/60">
+                Lihat Skrip Node.js Worker (HTTP 200 Verifier)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Console & Preview Table -->
+        <div class="lg:col-span-2 space-y-5">
+          <!-- Console Log -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-300">Live Console Log</span>
+              <button onclick="clearConsole()" class="text-[11px] text-slate-400 hover:text-white">Bersihkan Log</button>
+            </div>
+            <div id="consoleBox" class="bg-slate-950 border border-slate-800 rounded-xl p-3 h-44 overflow-y-auto mono text-[11px] space-y-1 text-slate-300">
+              <div class="text-slate-500">[Sistem] FormFlow AutoFill v0.6 Offline Pro siap.</div>
+            </div>
+          </div>
+
+          <!-- Generated Data Table -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-white">Pratinjau Data Terpetakan per Responden</h3>
+                <p class="text-[11px] text-slate-400">Pastikan Nama & Jenis Kelamin sudah sinkron 100% sebelum mengirim.</p>
+              </div>
+              <span id="previewRowBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 mono">0 Baris</span>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-800 rounded-xl max-h-72">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead id="previewTableHead" class="bg-slate-950 text-slate-400 sticky top-0">
+                  <tr><th class="p-2.5">Belum ada data pratinjau. Klik "Generate Pratinjau".</th></tr>
+                </thead>
+                <tbody id="previewTableBody" class="divide-y divide-slate-800/80 text-slate-200">
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- NODE.JS WORKER MODAL -->
+  <div id="nodeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-white text-base">Node.js Terminal Worker (100% Offline & Cek Status HTTP 200)</h3>
+          <p class="text-xs text-slate-400">Simpan sebagai <code class="text-sky-400">worker.js</code> lalu jalankan <code class="text-emerald-400">node worker.js</code> di terminal untuk melihat status sukses asli dari Google.</p>
+        </div>
+        <button onclick="closeNodeModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">&times;</button>
+      </div>
+      <textarea id="nodeScriptArea" rows="14" readonly class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs mono text-emerald-300 focus:outline-none"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="copyNodeScript()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">Salin Kode Worker</button>
+        <button onclick="closeNodeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ==================== BANK DATA NAMA & GENDER INDONESIA ====================
+const MALE_FIRST_NAMES = new Set([
+  'aditya','rizky','dimas','muhammad','fajar','kevin','bayu','hendra','reza','bagas',
+  'ahmad','andi','arif','bima','candra','dani','dedi','eko','farhan','galih',
+  'gilang','hafiz','ilham','indra','irfan','joko','kurniawan','lukman','maulana','nanda',
+  'pandu','putra','rafi','rama','randi','rendi','ridwan','rio','ryan','satria',
+  'setiawan','sigit','surya','taufik','teguh','wahyu','wisnu','yoga','yusuf','zaki',
+  'aldi','alvin','anton','budi','christian','daniel','david','deni','eric','ferdi',
+  'gerry','gunawan','hari','imam','ivan','jonathan','mario','michael','nicholas','rafli',
+  'samuel','steven','thomas','victor','william','yudha','zainal','abdul','agung','akbar'
+]);
+
+const FEMALE_FIRST_NAMES = new Set([
+  'nabila','siti','clarissa','ayu','nadya','rina','anisa','tiara','putri','dina',
+  'aisyah','amanda','amelia','anggi','anita','astri','aulia','bella','bunga','cindy',
+  'citra','dewi','diah','dian','dinda','eka','elsa','erika','fanny','farah',
+  'fatimah','febri','fitri','fitriani','gita','hana','indah','intan','irma','jessica',
+  'kartika','khairunnisa','laras','lestari','lia','linda','maya','melati','mega','melissa',
+  'mutiara','nadia','natasha','nia','novi','novita','nur','nurul','olivia','priska',
+  'rahma','rahmawati','rani','ratna','regina','restu','rika','rini','rosa','salsabila',
+  'sari','sekar','shafira','silvia','sri','suci','syifa','tania','tari','ulfa',
+  'vania','vera','vina','widya','wulan','yanti','yuliana','zahra','zaskia','michelle'
+]);
+
+const DUMMY_MALE_NAMES = [
+  "Aditya Pratama", "Rizky Fauzan Hakim", "Dimas Arya Wijaya", "Muhammad Ilham Saputra",
+  "Fajar Nugroho", "Kevin Jonathan Tan", "Bayu Setiawan", "Hendra Gunawan",
+  "Reza Pahlevi", "Bagas Kara", "Galih Permana", "Rafi Ahmad Fauzi",
+  "Satria Wibowo", "Irfan Hakim", "Yoga Pratama Putra", "Farhan Maulana",
+  "Gilang Ramadhan", "Andi Saputra", "Bima Sakti", "Daniel Christian",
+  "Arif Budiman", "Wahyu Hidayat", "Taufik Ismail", "Wisnu Wardhana",
+  "Alvin Sanjaya", "Rama Wijaya", "Hafiz Alfarizi", "Indra Kusuma",
+  "Yudha Pratama", "Zaki Mubarak", "Nanda Kurniawan", "Eko Prasetyo"
+];
+
+const DUMMY_FEMALE_NAMES = [
+  "Nabila Putri Rahmawati", "Siti Nurhaliza", "Clarissa Amanda", "Ayu Lestari Ningrum",
+  "Nadya Shafira", "Rina Marlina", "Anisa Fitriani", "Tiara Kusuma Dewi",
+  "Putri Maharani", "Dina Novitasari", "Aisyah Humaira", "Salsabila Azzahra",
+  "Intan Permatasari", "Dinda Kirana", "Kartika Sari", "Gita Savitri",
+  "Melati Sukma", "Fitriani Rahma", "Jessica Wijaya", "Nurul Hidayah",
+  "Tania Putri", "Wulan Guritno", "Zahra Amalia", "Citra Lestari",
+  "Natasha Wilona", "Bella Shofie", "Ratna Dewi", "Syifa Hadju",
+  "Amanda Manopo", "Vania Larasati", "Maya Estianty", "Dewi Perssik"
+];
+
+const DUMMY_COMMENTS_POOL = [
+  "Apakah tersedia area parkir khusus untuk tamu undangan di lokasi acara?",
+  "Saya konfirmasi hadir tepat waktu, terima kasih atas undangannya.",
+  "Apakah diperbolehkan membawa satu orang pendamping (plus one)?",
+  "Untuk dresscode apakah wajib warna tertentu atau bebas rapi saja?",
+  "Mohon info apakah acara dimulai sesuai jadwal atau ada sesi registrasi ulang lebih awal?",
+  "InsyaAllah hadir, semoga seluruh rangkaian acaranya berjalan lancar dan sukses.",
+  "Apakah disediakan pilihan menu makanan vegetarian atau halal di lokasi?",
+  "Saya mungkin sedikit terlambat sekitar 15 menit karena perjalanan dari luar kota, mohon dimaklumi.",
+  "Apakah undangan digital ini perlu ditunjukkan saat masuk di meja registrasi?",
+  "Terima kasih banyak atas undangannya, sangat antusias untuk hadir di acara nanti.",
+  "Apakah lokasi acara mudah diakses menggunakan transportasi umum atau ojek online?",
+  "Mohon konfirmasi apakah acara berlangsung indoor atau outdoor.",
+  "Saya hadir sendiri sesuai nama yang tertera di undangan, sampai bertemu di lokasi.",
+  "Apakah ada kontak panitia di lokasi yang bisa dihubungi jika kesulitan mencari ruangan?",
+  "Selamat atas terselenggaranya acara ini, saya pastikan hadir sesuai jadwal.",
+  "Apakah tersedia fasilitas musala di sekitar area acara?",
+  "Mohon maaf jika nanti hanya bisa hadir sampai pertengahan acara karena ada jadwal lanjutan.",
+  "Tidak ada pertanyaan khusus, semua informasi di undangan sudah sangat jelas.",
+  "Apakah anak-anak diperbolehkan ikut masuk ke dalam area utama acara?",
+  "Terima kasih, saya sudah mengisi konfirmasi kehadiran dan siap hadir pada hari H."
+];
+
+function detectGenderFromName(fullName) {
+  if (!fullName) return 'unknown';
+  const cleaned = fullName.toLowerCase().replace(/[^a-z\s]/g, '').trim();
+  const tokens = cleaned.split(/\s+/);
+  for (const t of tokens) {
+    if (MALE_FIRST_NAMES.has(t)) return 'male';
+    if (FEMALE_FIRST_NAMES.has(t)) return 'female';
+  }
+  // Heuristic fallback on last character of first name
+  const first = tokens[0] || '';
+  if (first.endsWith('a') || first.endsWith('i') || first.endsWith(' Putri')) return 'female';
+  return 'male';
+}
+
+// ==================== APPLICATION STATE ====================
+let state = {
+  formUrl: '',
+  formTitle: 'Form Konfirmasi Kehadiran (RSVP)',
+  targetCount: 20,
+  execMode: 'live',
+  delayMin: 1.5,
+  delayMax: 4.0,
+  questions: [],
+  screeningRules: [] // { questionId, entryId, title, optionRoutes: { "Ya": 1, "Tidak": "SUBMIT" } }
+};
+
+let runtime = {
+  isRunning: false,
+  isPaused: false,
+  stopRequested: false,
+  currentIndex: 0,
+  generatedRows: [],
+  wakeLock: null
+};
+
+// ==================== INITIALIZATION & STORAGE ====================
+function init() {
+  const saved = localStorage.getItem('formflow_v06_state');
+  if (saved) {
+    try {
+      state = JSON.parse(saved);
+    } catch (e) {
+      loadPreset('rsvp', true);
+    }
+  } else {
+    loadPreset('rsvp', true);
+  }
+  syncInputsFromState();
+  renderAll();
+}
+
+function saveState() {
+  state.execMode = document.getElementById('execModeSelect').value;
+  state.delayMin = parseFloat(document.getElementById('delayMinInput').value) || 1.5;
+  state.delayMax = parseFloat(document.getElementById('delayMaxInput').value) || 4.0;
+  localStorage.setItem('formflow_v06_state', JSON.stringify(state));
+}
+
+function resetAllData() {
+  if (!confirm('Reset seluruh konfigurasi, daftar nama, dan aturan jawaban?')) return;
+  localStorage.removeItem('formflow_v06_state');
+  loadPreset('rsvp');
+}
+
+function syncInputsFromState() {
+  document.getElementById('formUrlInput').value = state.formUrl || '';
+  updateFormUrl(state.formUrl || '', true);
+  document.getElementById('targetCountInput').value = state.targetCount || 20;
+  document.getElementById('tab3TargetDisplay').textContent = state.targetCount || 20;
+  document.getElementById('execModeSelect').value = state.execMode || 'live';
+  document.getElementById('delayMinInput').value = state.delayMin || 1.5;
+  document.getElementById('delayMaxInput').value = state.delayMax || 4.0;
+}
+
+// ==================== TAB NAVIGATION ====================
+function switchTab(tabNum) {
+  [1, 2, 3].forEach(n => {
+    document.getElementById(`tab${n}`).classList.toggle('hidden', n !== tabNum);
+    const btn = document.getElementById(`tabBtn${n}`);
+    if (n === tabNum) {
+      btn.classList.add('tab-active');
+      btn.classList.remove('text-slate-400');
+    } else {
+      btn.classList.remove('tab-active');
+      btn.classList.add('text-slate-400');
+    }
+  });
+  if (tabNum === 3) {
+    document.getElementById('tab3TargetDisplay').textContent = state.targetCount;
+    document.getElementById('progressCounter').textContent = `${runtime.currentIndex} / ${state.targetCount}`;
+  }
+}
+
+// ==================== URL HANDLING & PRESETS ====================
+function updateFormUrl(val, skipSave = false) {
+  state.formUrl = val.trim();
+  const endpointEl = document.getElementById('resolvedEndpoint');
+  if (!state.formUrl) {
+    endpointEl.textContent = 'Belum diatur';
+  } else {
+    endpointEl.textContent = getPostEndpoint(state.formUrl);
+  }
+  if (!skipSave) saveState();
+}
+
+function getPostEndpoint(url) {
+  if (!url) return '';
+  let clean = url.split('?')[0];
+  if (clean.endsWith('/viewform')) {
+    return clean.replace(/\/viewform$/, '/formResponse');
+  }
+  if (clean.endsWith('/formResponse')) return clean;
+  if (clean.endsWith('/')) return clean + 'formResponse';
+  return clean + '/formResponse';
+}
+
+function loadPreset(type, skipSave = false) {
+  if (type === 'rsvp') {
+    state.formTitle = 'Form Konfirmasi Kehadiran Acara (RSVP)';
+    state.targetCount = 20;
+    state.screeningRules = [];
+    state.questions = [
+      {
+        id: 'q1',
+        entryId: 'entry.1001001',
+        title: 'Nama Lengkap',
+        type: 'text',
+        section: 0,
+        required: true,
+        role: 'name',
+        rawPaste: DUMMY_MALE_NAMES.slice(0, 10).map((m, i) => `${m}\n${DUMMY_FEMALE_NAMES[i]}`).join('\n'),
+        mappedList: [],
+        orderMode: 'sequential',
+        genCount: 20,
+        genGenderFilter: 'mixed'
+      },
+      {
+        id: 'q2',
+        entryId: 'entry.1001002',
+        title: 'Jenis Kelamin',
+        type: 'radio',
+        section: 0,
+        required: true,
+        role: 'gender',
+        syncWithNameId: 'q1',
+        options: [
+          { label: 'Laki-laki', weight: 50, genderTag: 'male' },
+          { label: 'Perempuan', weight: 50, genderTag: 'female' }
+        ]
+      },
+      {
+        id: 'q3',
+        entryId: 'entry.1001003',
+        title: 'Konfirmasi Kehadiran',
+        type: 'radio',
+        section: 0,
+        required: true,
+        role: 'standard',
+        options: [
+          { label: 'Hadir', weight: 85 },
+          { label: 'Tidak Hadir', weight: 15 }
+        ]
+      },
+      {
+        id: 'q4',
+        entryId: 'entry.1001004',
+        title: 'Comments or Questions',
+        type: 'paragraph',
+        section: 0,
+        required: false,
+        role: 'essay',
+        rawPaste: DUMMY_COMMENTS_POOL.slice(0, 20).join('\n'),
+        mappedList: [],
+        orderMode: 'sequential',
+        genCount: 20
+      }
+    ];
+    // Auto process initial mapped lists
+    state.questions.forEach(q => {
+      if (q.type === 'text' || q.type === 'paragraph') {
+        q.mappedList = parseLinesToArray(q.rawPaste, '\n', true);
+      }
+    });
+  } else if (type === 'skripsi') {
+    state.formTitle = 'Survei Perilaku Pengguna E-Commerce (Multi-Section + Screening)';
+    state.targetCount = 30;
+    state.questions = [
+      {
+        id: 'q_scr',
+        entryId: 'entry.2001001',
+        title: 'Apakah Anda pernah berbelanja online dalam 3 bulan terakhir? (Screening)',
+        type: 'radio',
+        section: 0,
+        required: true,
+        isScreening: true,
+        role: 'standard',
+        options: [
+          { label: 'Ya, pernah', weight: 100, nextSection: 1 },
+          { label: 'Tidak pernah', weight: 0, nextSection: 'SUBMIT' }
+        ]
+      },
+      {
+        id: 'q_name',
+        entryId: 'entry.2001002',
+        title: 'Nama / Inisial Responden',
+        type: 'text',
+        section: 1,
+        required: true,
+        role: 'name',
+        rawPaste: DUMMY_MALE_NAMES.slice(0, 15).map((m, i) => `${m}\n${DUMMY_FEMALE_NAMES[i]}`).join('\n'),
+        mappedList: [],
+        orderMode: 'sequential',
+        genCount: 30,
+        genGenderFilter: 'mixed'
+      },
+      {
+        id: 'q_gen',
+        entryId: 'entry.2001003',
+        title: 'Jenis Kelamin',
+        type: 'radio',
+        section: 1,
+        required: true,
+        role: 'gender',
+        syncWithNameId: 'q_name',
+        options: [
+          { label: 'Pria', weight: 50, genderTag: 'male' },
+          { label: 'Wanita', weight: 50, genderTag: 'female' }
+        ]
+      },
+      {
+        id: 'q_likert',
+        entryId: 'entry.2001004',
+        title: 'Aplikasi mudah digunakan saat mencari produk (1-5)',
+        type: 'scale',
+        section: 1,
+        required: true,
+        role: 'standard',
+        options: [
+          { label: '1', weight: 0 },
+          { label: '2', weight: 5 },
+          { label: '3', weight: 15 },
+          { label: '4', weight: 45 },
+          { label: '5', weight: 35 }
+        ]
+      }
+    ];
+    state.questions.forEach(q => {
+      if (q.type === 'text' || q.type === 'paragraph') {
+        q.mappedList = parseLinesToArray(q.rawPaste, '\n', true);
+      }
+    });
+    rebuildScreeningRulesFromQuestions();
+  }
+
+  if (!skipSave) saveState();
+  syncInputsFromState();
+  renderAll();
+}
+
+// ==================== HTML SOURCE PARSER (FB_PUBLIC_LOAD_DATA_) ====================
+function parseHtmlSource() {
+  const raw = document.getElementById('rawHtmlInput').value;
+  const statusEl = document.getElementById('parseStatus');
+  if (!raw.trim()) {
+    showParseStatus('Tempelkan kode source HTML Google Form terlebih dahulu.', 'error');
+    return;
+  }
+
+  try {
+    // Extract form action URL if present
+    const actionMatch = raw.match(/action="(https:\/\/docs\.google\.com\/forms\/d\/e\/[^"]+\/formResponse)"/);
+    if (actionMatch && actionMatch[1]) {
+      const viewUrl = actionMatch[1].replace('/formResponse', '/viewform');
+      state.formUrl = viewUrl;
+      document.getElementById('formUrlInput').value = viewUrl;
+      updateFormUrl(viewUrl, true);
+    }
+
+    // Extract FB_PUBLIC_LOAD_DATA_
+    const marker = 'FB_PUBLIC_LOAD_DATA_';
+    const idx = raw.indexOf(marker);
+    if (idx === -1) {
+      showParseStatus('Tidak ditemukan FB_PUBLIC_LOAD_DATA_ di dalam teks. Pastikan Anda menyalin View Page Source (Ctrl+U) dari halaman /viewform.', 'error');
+      return;
+    }
+
+    const startBracket = raw.indexOf('[', idx);
+    let depth = 0;
+    let endBracket = -1;
+    for (let i = startBracket; i < raw.length; i++) {
+      if (raw[i] === '[') depth++;
+      else if (raw[i] === ']') {
+        depth--;
+        if (depth === 0) {
+          endBracket = i;
+          break;
+        }
+      }
+    }
+
+    if (endBracket === -1) {
+      showParseStatus('Struktur array FB_PUBLIC_LOAD_DATA_ terpotong. Salin ulang seluruh halaman HTML.', 'error');
+      return;
+    }
+
+    const jsonStr = raw.slice(startBracket, endBracket + 1);
+    const data = JSON.parse(jsonStr);
+
+    const formTitle = (data[1] && data[1][8]) || (data[3]) || 'Google Form Terdeteksi';
+    const items = (data[1] && data[1][1]) || [];
+
+    // Map section IDs to 0-based section index
+    const sectionIdToIndex = { 0: 0 };
+    let sectionCounter = 0;
+    items.forEach(item => {
+      if (item[3] === 8) { // Page break
+        sectionCounter++;
+        sectionIdToIndex[item[0]] = sectionCounter;
+      }
+    });
+
+    const parsedQuestions = [];
+    let currentSection = 0;
+
+    items.forEach((item, idxItem) => {
+      const itemId = item[0];
+      const title = item[1] || `Pertanyaan ${idxItem + 1}`;
+      const typeCode = item[3];
+
+      if (typeCode === 8) {
+        currentSection++;
+        return;
+      }
+
+      // Skip purely decorative title/image blocks (typeCode 6 or 11)
+      if (typeCode === 6 || typeCode === 11) return;
+
+      const entryGroup = item[4] && item[4][0];
+      if (!entryGroup) return;
+
+      const entryNum = entryGroup[0];
+      const entryId = `entry.${entryNum}`;
+      const rawOptions = entryGroup[1] || [];
+      const isRequired = entryGroup[2] === 1;
+
+      const lowerTitle = title.toLowerCase();
+      const isNameField = /nama|name|inisial/.test(lowerTitle);
+      const isGenderField = /jenis kelamin|gender|kelamin/.test(lowerTitle);
+
+      if (typeCode === 0 || typeCode === 1) {
+        // Short text (0) or Paragraph (1)
+        parsedQuestions.push({
+          id: `q_${entryNum}`,
+          entryId,
+          title,
+          type: typeCode === 1 ? 'paragraph' : 'text',
+          section: currentSection,
+          required: isRequired,
+          role: isNameField ? 'name' : 'essay',
+          rawPaste: '',
+          mappedList: [],
+          orderMode: 'sequential',
+          genCount: state.targetCount || 20,
+          genGenderFilter: 'mixed'
+        });
+      } else if ([2, 3, 4, 5].includes(typeCode)) {
+        // 2: Radio, 3: Dropdown, 4: Checkbox, 5: Linear Scale
+        let hasBranching = false;
+        const options = rawOptions.map(opt => {
+          const label = String(opt[0]);
+          const jumpTarget = opt[2]; // null, sectionId, or -2 (Submit)
+          let nextSection = null;
+          if (jumpTarget === -2) {
+            nextSection = 'SUBMIT';
+            hasBranching = true;
+          } else if (typeof jumpTarget === 'number' && sectionIdToIndex[jumpTarget] !== undefined) {
+            nextSection = sectionIdToIndex[jumpTarget];
+            hasBranching = true;
+          }
+
+          let genderTag = null;
+          if (isGenderField) {
+            const l = label.toLowerCase();
+            if (/laki|pria|male|cowok|man\b/.test(l)) genderTag = 'male';
+            else if (/perempuan|wanita|female|cewek|woman\b/.test(l)) genderTag = 'female';
+          }
+
+          return {
+            label,
+            weight: nextSection === 'SUBMIT' ? 0 : Math.round(100 / Math.max(1, rawOptions.length)),
+            nextSection,
+            genderTag
+          };
+        });
+
+        // Normalize weights to 100
+        normalizeOptionWeights(options);
+
+        parsedQuestions.push({
+          id: `q_${entryNum}`,
+          entryId,
+          title,
+          type: typeCode === 4 ? 'checkbox' : (typeCode === 5 ? 'scale' : 'radio'),
+          section: currentSection,
+          required: isRequired,
+          isScreening: hasBranching,
+          role: isGenderField ? 'gender' : 'standard',
+          syncWithNameId: null,
+          options
+        });
+      }
+    });
+
+    if (parsedQuestions.length === 0) {
+      showParseStatus('Form terbaca, namun tidak ditemukan pertanyaan standar yang didukung.', 'error');
+      return;
+    }
+
+    // Auto-link gender question to first name question
+    const firstNameQ = parsedQuestions.find(q => q.role === 'name');
+    if (firstNameQ) {
+      parsedQuestions.forEach(q => {
+        if (q.role === 'gender') q.syncWithNameId = firstNameQ.id;
+      });
+    }
+
+    state.formTitle = formTitle;
+    state.questions = parsedQuestions;
+    rebuildScreeningRulesFromQuestions();
+    saveState();
+    renderAll();
+
+    showParseStatus(`Berhasil membaca "${formTitle}" (${parsedQuestions.length} pertanyaan, ${sectionCounter + 1} halaman).`, 'success');
+  } catch (err) {
+    console.error(err);
+    showParseStatus('Gagal mem-parsing source HTML: ' + err.message, 'error');
+  }
+}
+
+function showParseStatus(msg, type) {
+  const el = document.getElementById('parseStatus');
+  el.classList.remove('hidden', 'bg-emerald-950/60', 'border-emerald-700', 'text-emerald-300', 'bg-rose-950/60', 'border-rose-700', 'text-rose-300');
+  if (type === 'success') {
+    el.classList.add('bg-emerald-950/60', 'border-emerald-700', 'text-emerald-300');
+  } else {
+    el.classList.add('bg-rose-950/60', 'border-rose-700', 'text-rose-300');
+  }
+  el.textContent = msg;
+}
+
+function normalizeOptionWeights(options) {
+  const active = options.filter(o => o.nextSection !== 'SUBMIT');
+  if (active.length === 0) return;
+  const base = Math.floor(100 / active.length);
+  let rem = 100 - base * active.length;
+  options.forEach(o => {
+    if (o.nextSection === 'SUBMIT') {
+      o.weight = 0;
+    } else {
+      o.weight = base + (rem > 0 ? 1 : 0);
+      if (rem > 0) rem--;
+    }
+  });
+}
+
+// ==================== SCREENING & SECTION ROUTING ====================
+function rebuildScreeningRulesFromQuestions() {
+  state.screeningRules = state.questions
+    .filter(q => q.isScreening || (q.options && q.options.some(o => o.nextSection !== null && o.nextSection !== undefined)))
+    .map(q => ({
+      questionId: q.id,
+      entryId: q.entryId,
+      title: q.title
+    }));
+}
+
+function getTotalSections() {
+  if (!state.questions.length) return 1;
+  return Math.max(...state.questions.map(q => q.section || 0)) + 1;
+}
+
+function computePassingPageHistory() {
+  const totalSec = getTotalSections();
+  if (totalSec <= 1) return [0];
+  const visited = [0];
+  let curr = 0;
+  let guard = 0;
+  while (curr < totalSec - 1 && guard < 20) {
+    guard++;
+    const secQuestions = state.questions.filter(q => (q.section || 0) === curr);
+    let jumped = false;
+    for (const q of secQuestions) {
+      if (q.options) {
+        // Pick highest weight option that does not go to SUBMIT
+        const validOpts = q.options.filter(o => o.weight > 0 && o.nextSection !== 'SUBMIT');
+        const best = validOpts.sort((a, b) => b.weight - a.weight)[0];
+        if (best && typeof best.nextSection === 'number' && best.nextSection !== curr) {
+          curr = best.nextSection;
+          if (!visited.includes(curr)) visited.push(curr);
+          jumped = true;
+          break;
+        }
+      }
+    }
+    if (!jumped) {
+      curr++;
+      if (!visited.includes(curr)) visited.push(curr);
+    }
+  }
+  return visited;
+}
+
+function lockPassScreening() {
+  state.questions.forEach(q => {
+    if (!q.options) return;
+    const hasSubmitBranch = q.options.some(o => o.nextSection === 'SUBMIT');
+    if (hasSubmitBranch || q.isScreening) {
+      const passing = q.options.filter(o => o.nextSection !== 'SUBMIT');
+      if (passing.length > 0) {
+        q.options.forEach(o => {
+          o.weight = o.nextSection === 'SUBMIT' ? 0 : Math.floor(100 / passing.length);
+        });
+        // Fix remainder
+        const firstPass = q.options.find(o => o.nextSection !== 'SUBMIT');
+        const sum = q.options.reduce((acc, o) => acc + o.weight, 0);
+        if (firstPass && sum < 100) firstPass.weight += (100 - sum);
+      }
+    }
+  });
+  saveState();
+  renderAll();
+}
+
+function updateOptionBranch(qId, optIdx, val) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q || !q.options[optIdx]) return;
+  if (val === 'NEXT') q.options[optIdx].nextSection = null;
+  else if (val === 'SUBMIT') {
+    q.options[optIdx].nextSection = 'SUBMIT';
+    q.options[optIdx].weight = 0;
+  } else {
+    q.options[optIdx].nextSection = parseInt(val, 10);
+  }
+  saveState();
+  renderScreeningPanel();
+  renderQuestionsConfig();
+}
+
+// ==================== TARGET COUNT CONTROLS (TAB 2) ====================
+function setTargetCount(val) {
+  const num = Math.max(1, Math.min(5000, parseInt(val, 10) || 1));
+  state.targetCount = num;
+  document.getElementById('targetCountInput').value = num;
+  document.getElementById('tab3TargetDisplay').textContent = num;
+  saveState();
+  renderQuestionsConfig();
+}
+
+function adjustTarget(delta) {
+  setTargetCount((state.targetCount || 20) + delta);
+}
+
+// ==================== BULK PASTE & CUSTOM GENERATOR ====================
+function parseLinesToArray(rawText, delimiter = '\n', stripNumbers = true) {
+  if (!rawText) return [];
+  let parts = delimiter === '\n' ? rawText.split(/\r?\n/) : rawText.split(delimiter);
+  return parts
+    .map(line => {
+      let s = line.trim();
+      if (stripNumbers) {
+        s = s.replace(/^\d+[\.\)\-\:]\s+/, '').replace(/^[\-\*\•]\s+/, '');
+      }
+      return s.trim();
+    })
+    .filter(s => s.length > 0);
+}
+
+function processBulkPaste(qId) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  const textarea = document.getElementById(`pasteArea_${qId}`);
+  const delimEl = document.getElementById(`delimSelect_${qId}`);
+  const stripEl = document.getElementById(`stripNum_${qId}`);
+
+  q.rawPaste = textarea ? textarea.value : q.rawPaste;
+  const delim = delimEl ? delimEl.value : '\n';
+  const strip = stripEl ? stripEl.checked : true;
+
+  q.mappedList = parseLinesToArray(q.rawPaste, delim, strip);
+  saveState();
+  renderQuestionsConfig();
+}
+
+function updateMappedItem(qId, idx, newVal) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q || !q.mappedList) return;
+  q.mappedList[idx] = newVal;
+  q.rawPaste = q.mappedList.join('\n');
+  saveState();
+  // Refresh gender sync badges if this is a name question
+  if (q.role === 'name') {
+    renderQuestionsConfig();
+  }
+}
+
+function removeMappedItem(qId, idx) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q || !q.mappedList) return;
+  q.mappedList.splice(idx, 1);
+  q.rawPaste = q.mappedList.join('\n');
+  saveState();
+  renderQuestionsConfig();
+}
+
+function updateCustomGenCount(qId, val) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  q.genCount = Math.max(1, Math.min(2000, parseInt(val, 10) || 10));
+  saveState();
+}
+
+function updateGenGenderFilter(qId, val) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  q.genGenderFilter = val;
+  saveState();
+}
+
+function generateDummyListForQuestion(qId, kind) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  const countInput = document.getElementById(`genCount_${qId}`);
+  const count = countInput ? Math.max(1, Math.min(2000, parseInt(countInput.value, 10) || 20)) : (q.genCount || 20);
+  q.genCount = count;
+
+  const result = [];
+  if (kind === 'name') {
+    const filterEl = document.getElementById(`genGenderFilter_${qId}`);
+    const filter = filterEl ? filterEl.value : (q.genGenderFilter || 'mixed');
+    q.genGenderFilter = filter;
+
+    let pool = [];
+    if (filter === 'male') pool = [...DUMMY_MALE_NAMES];
+    else if (filter === 'female') pool = [...DUMMY_FEMALE_NAMES];
+    else {
+      const maxLen = Math.max(DUMMY_MALE_NAMES.length, DUMMY_FEMALE_NAMES.length);
+      for (let i = 0; i < maxLen; i++) {
+        if (DUMMY_MALE_NAMES[i]) pool.push(DUMMY_MALE_NAMES[i]);
+        if (DUMMY_FEMALE_NAMES[i]) pool.push(DUMMY_FEMALE_NAMES[i]);
+      }
+    }
+
+    const middleSuffixes = ["Pratama", "Saputra", "Wijaya", "Kusuma", "Santoso", "Hidayat", "Permana", "Nugraha", "Lestari", "Rahmawati", "Maharani", "Utami"];
+    for (let i = 0; i < count; i++) {
+      if (i < pool.length) {
+        result.push(pool[i]);
+      } else {
+        const base = pool[i % pool.length];
+        const extra = middleSuffixes[(i + Math.floor(i / pool.length)) % middleSuffixes.length];
+        result.push(`${base} ${extra}`);
+      }
+    }
+  } else {
+    for (let i = 0; i < count; i++) {
+      result.push(DUMMY_COMMENTS_POOL[i % DUMMY_COMMENTS_POOL.length]);
+    }
+  }
+
+  q.mappedList = result;
+  q.rawPaste = result.join('\n');
+  saveState();
+  renderQuestionsConfig();
+}
+
+function updateOrderMode(qId, mode) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  q.orderMode = mode;
+  saveState();
+}
+
+function toggleQuestionRole(qId, newRole) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  q.role = newRole;
+  if (newRole === 'gender' && !q.syncWithNameId) {
+    const nameQ = state.questions.find(item => item.role === 'name');
+    if (nameQ) q.syncWithNameId = nameQ.id;
+  }
+  saveState();
+  renderQuestionsConfig();
+}
+
+function updateGenderSyncSource(qId, nameQId) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q) return;
+  q.syncWithNameId = nameQId || null;
+  saveState();
+  renderQuestionsConfig();
+}
+
+function updateOptionGenderTag(qId, optIdx, tag) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q || !q.options[optIdx]) return;
+  q.options[optIdx].genderTag = tag || null;
+  saveState();
+}
+
+function updateOptionWeight(qId, optIdx, newWeight) {
+  const q = state.questions.find(item => item.id === qId);
+  if (!q || !q.options[optIdx]) return;
+  q.options[optIdx].weight = Math.max(0, Math.min(100, parseInt(newWeight, 10) || 0));
+  saveState();
+  const sumEl = document.getElementById(`weightSum_${qId}`);
+  if (sumEl) {
+    const sum = q.options.reduce((a, b) => a + (b.weight || 0), 0);
+    sumEl.textContent = `Total Bobot: ${sum}%`;
+    sumEl.className = `text-xs font-semibold mono ${sum === 100 ? 'text-emerald-400' : 'text-amber-400'}`;
+  }
+}
+
+function applyGlobalPreset(mode) {
+  state.questions.forEach(q => {
+    if (!q.options) return;
+    if (q.role === 'gender' && q.syncWithNameId) return; // Keep gender synced
+    const valid = q.options.filter(o => o.nextSection !== 'SUBMIT');
+    if (valid.length === 0) return;
+
+    if (mode === 'equal') {
+      normalizeOptionWeights(q.options);
+    } else if (mode === 'positive') {
+      q.options.forEach((o, idx) => {
+        if (o.nextSection === 'SUBMIT') { o.weight = 0; return; }
+        if (idx >= q.options.length - 2) o.weight = Math.floor(85 / Math.min(2, valid.length));
+        else o.weight = Math.floor(15 / Math.max(1, valid.length - 2));
+      });
+      const sum = q.options.reduce((a, b) => a + b.weight, 0);
+      const lastValid = [...q.options].reverse().find(o => o.nextSection !== 'SUBMIT');
+      if (lastValid && sum !== 100) lastValid.weight += (100 - sum);
+    }
+  });
+  saveState();
+  renderQuestionsConfig();
+}
+
+// ==================== RENDER FUNCTIONS ====================
+function renderAll() {
+  renderParsedStructure();
+  renderScreeningPanel();
+  renderQuestionsConfig();
+}
+
+function renderParsedStructure() {
+  document.getElementById('formTitleDisplay').textContent = state.formTitle || 'Form Tanpa Judul';
+  document.getElementById('questionCountBadge').textContent = `${state.questions.length} Pertanyaan`;
+
+  const container = document.getElementById('parsedListContainer');
+  if (state.questions.length === 0) {
+    container.innerHTML = `<div class="text-xs text-slate-500 p-4 text-center border border-dashed border-slate-800 rounded-xl">Belum ada pertanyaan dimuat.</div>`;
+    return;
+  }
+
+  container.innerHTML = state.questions.map((q, i) => `
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-1">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] mono text-sky-400">${q.entryId}</span>
+        <div class="flex items-center gap-1.5">
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Hal ${(q.section || 0) + 1}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 uppercase">${q.type}</span>
+        </div>
+      </div>
+      <p class="text-xs font-medium text-slate-200 line-clamp-2">${i + 1}. ${escapeHtml(q.title)}</p>
+    </div>
+  `).join('');
+}
+
+function renderScreeningPanel() {
+  const totalSec = getTotalSections();
+  const history = computePassingPageHistory();
+  document.getElementById('pageHistoryPreview').textContent = history.join(',');
+  document.getElementById('sectionSummaryText').textContent = `Total ${totalSec} Halaman • ${state.questions.length} Pertanyaan`;
+
+  const container = document.getElementById('screeningContainer');
+  const choiceQuestions = state.questions.filter(q => q.options && q.options.length > 0);
+
+  if (totalSec <= 1 && state.screeningRules.length === 0) {
+    container.innerHTML = `
+      <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 text-xs text-slate-400 flex items-center justify-between">
+        <span>Form ini terdeteksi sebagai <strong>1 Halaman Tunggal</strong> tanpa percabangan screening. Payload akan langsung dikirim ke halaman <code class="text-emerald-400">0</code>.</span>
+      </div>`;
+    return;
+  }
+
+  const branchQs = choiceQuestions.filter(q => q.isScreening || q.options.some(o => o.nextSection !== null && o.nextSection !== undefined));
+  const displayQs = branchQs.length > 0 ? branchQs : choiceQuestions.slice(0, 1);
+
+  container.innerHTML = displayQs.map(q => `
+    <div class="bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold text-amber-300">${escapeHtml(q.title)}</span>
+        <span class="text-[11px] mono text-slate-500">Halaman ${(q.section || 0) + 1} • ${q.entryId}</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        ${q.options.map((opt, idx) => {
+          const val = opt.nextSection === 'SUBMIT' ? 'SUBMIT' : (typeof opt.nextSection === 'number' ? String(opt.nextSection) : 'NEXT');
+          let secOpts = `<option value="NEXT" ${val === 'NEXT' ? 'selected' : ''}>Lanjut Halaman Berikutnya</option>`;
+          for (let s = 0; s < totalSec; s++) {
+            secOpts += `<option value="${s}" ${val === String(s) ? 'selected' : ''}>Lompat ke Halaman ${s + 1}</option>`;
+          }
+          secOpts += `<option value="SUBMIT" ${val === 'SUBMIT' ? 'selected' : ''}>Langsung Submit (Screen-Out)</option>`;
+
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs">
+              <span class="text-slate-200 truncate font-medium">${escapeHtml(opt.label)}</span>
+              <select onchange="updateOptionBranch('${q.id}', ${idx}, this.value)" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-[11px] text-sky-300">
+                ${secOpts}
+              </select>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderQuestionsConfig() {
+  const container = document.getElementById('questionsConfigContainer');
+  if (state.questions.length === 0) {
+    container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-sm text-slate-400">Silakan muat form di Tab 1 terlebih dahulu.</div>`;
+    return;
+  }
+
+  const nameQuestions = state.questions.filter(q => q.type === 'text' || q.type === 'paragraph');
+
+  container.innerHTML = state.questions.map((q, index) => {
+    const isTextType = q.type === 'text' || q.type === 'paragraph';
+
+    if (isTextType) {
+      const mapped = q.mappedList || [];
+      const target = state.targetCount || 20;
+      const isEnough = mapped.length >= target;
+      const genCountVal = q.genCount || target;
+
+      return `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 mono">#${index + 1} • ${q.entryId}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Hal ${(q.section || 0) + 1}</span>
+                ${q.role === 'name' ? `<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-semibold">Kolom Nama (Sumber Gender)</span>` : ''}
+              </div>
+              <h3 class="font-bold text-white text-sm sm:text-base mt-1.5">${escapeHtml(q.title)}</h3>
+            </div>
+
+            <div class="flex items-center gap-2 text-xs">
+              <label class="text-slate-400">Peran Kolom:</label>
+              <select onchange="toggleQuestionRole('${q.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200">
+                <option value="name" ${q.role === 'name' ? 'selected' : ''}>Nama Responden (Deteksi Gender)</option>
+                <option value="essay" ${q.role !== 'name' ? 'selected' : ''}>Teks / Esai / Komentar</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- CUSTOM GENERATOR BAR WITH MANUAL COUNT -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-slate-400 font-medium">Generator Cepat Offline:</span>
+              <div class="flex items-center bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
+                <span class="text-slate-400 mr-1.5">Jumlah:</span>
+                <input id="genCount_${q.id}" type="number" min="1" max="2000" value="${genCountVal}"
+                  onchange="updateCustomGenCount('${q.id}', this.value)"
+                  class="w-16 bg-transparent text-white font-bold mono focus:outline-none text-center" />
+              </div>
+
+              ${q.role === 'name' ? `
+                <select id="genGenderFilter_${q.id}" onchange="updateGenGenderFilter('${q.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-200">
+                  <option value="mixed" ${(q.genGenderFilter || 'mixed') === 'mixed' ? 'selected' : ''}>Gender: Campur (L/P)</option>
+                  <option value="male" ${q.genGenderFilter === 'male' ? 'selected' : ''}>Laki-laki Saja</option>
+                  <option value="female" ${q.genGenderFilter === 'female' ? 'selected' : ''}>Perempuan Saja</option>
+                </select>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="generateDummyListForQuestion('${q.id}', 'name')" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-sky-300 text-xs font-semibold transition">
+                + Generate Nama
+              </button>
+              <button onclick="generateDummyListForQuestion('${q.id}', 'comment')" class="px-3 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-indigo-300 text-xs font-semibold transition">
+                + Generate Alasan/Komentar
+              </button>
+            </div>
+          </div>
+
+          <!-- TWO-COLUMN BULK PASTE -> MAPPED RESPONDER LIST -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Left: Paste Box -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-300">1. Tempel Daftar Mentah (Copy-Paste Massal)</span>
+                <select id="delimSelect_${q.id}" class="bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-[11px] text-slate-300">
+                  <option value="\n">Pisah per Baris (Enter)</option>
+                  <option value=";">Pisah Titik Koma (;)</option>
+                  <option value="|">Pisah Garis Tegak (|)</option>
+                </select>
+              </div>
+              <textarea id="pasteArea_${q.id}" rows="6" placeholder="Tempel daftar ${q.role === 'name' ? 'nama' : 'jawaban'} di sini (1 baris = 1 responden), lalu klik tombol Proses di bawah..."
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-sky-500 mono">${escapeHtml(q.rawPaste || '')}</textarea>
+
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400 cursor-pointer">
+                  <input id="stripNum_${q.id}" type="checkbox" checked class="rounded bg-slate-900 border-slate-700 text-sky-500" />
+                  Hapus nomor urut otomatis (1. / -)
+                </label>
+                <button onclick="processBulkPaste('${q.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+                  Proses & Jadikan Daftar Responden &rarr;
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Mapped Responder List -->
+            <div class="space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-slate-300">2. Daftar Terpetakan per Responden</span>
+                <span class="px-2 py-0.5 rounded-full mono font-bold text-[11px] ${isEnough ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}">
+                  ${mapped.length} / ${target} Responden Siap
+                </span>
+              </div>
+
+              <div class="bg-slate-950 border border-slate-800 rounded-xl p-2 h-[178px] overflow-y-auto space-y-1.5">
+                ${mapped.length === 0 ? `
+                  <div class="h-full flex items-center justify-center text-xs text-slate-500 text-center px-4">
+                    Belum ada daftar diproses. Tempel teks di sebelah kiri lalu klik "Proses & Jadikan Daftar Responden".
+                  </div>
+                ` : mapped.map((item, rIdx) => {
+                  const g = q.role === 'name' ? detectGenderFromName(item) : null;
+                  const gBadge = g === 'male'
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-bold shrink-0">L</span>`
+                    : (g === 'female' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-pink-500/20 text-pink-300 font-bold shrink-0">P</span>` : '');
+                  return `
+                    <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800/90 rounded-lg px-2 py-1 text-xs">
+                      <span class="mono text-[10px] text-slate-400 shrink-0">Baris ${rIdx + 1} &rarr; Resp #${rIdx + 1}</span>
+                      ${gBadge}
+                      <input type="text" value="${escapeHtml(item)}" onchange="updateMappedItem('${q.id}', ${rIdx}, this.value)"
+                        class="flex-1 bg-transparent text-slate-200 focus:outline-none focus:text-white min-w-0 truncate" />
+                      <button onclick="removeMappedItem('${q.id}', ${rIdx})" class="text-slate-500 hover:text-rose-400 px-1 font-bold" title="Hapus baris">&times;</button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Urutan Pengambilan:</span>
+                <select onchange="updateOrderMode('${q.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded px-2 py-1 text-slate-200">
+                  <option value="sequential" ${q.orderMode === 'sequential' ? 'selected' : ''}>Sekuensial (Baris 1 = Resp 1)</option>
+                  <option value="shuffle" ${q.orderMode === 'shuffle' ? 'selected' : ''}>Acak Tanpa Duplikat</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // CHOICE / SCALE QUESTION
+    const isGender = q.role === 'gender';
+    const isSynced = isGender && q.syncWithNameId;
+    const weightSum = (q.options || []).reduce((acc, o) => acc + (o.weight || 0), 0);
+
+    return `
+      <div class="bg-slate-900 border ${isSynced ? 'border-emerald-500/40' : 'border-slate-800'} rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 mono">#${index + 1} • ${q.entryId}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Hal ${(q.section || 0) + 1}</span>
+              ${isSynced ? `<span class="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 font-semibold">Sinkron Otomatis dengan Nama</span>` : ''}
+            </div>
+            <h3 class="font-bold text-white text-sm sm:text-base mt-1.5">${escapeHtml(q.title)}</h3>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select onchange="toggleQuestionRole('${q.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-slate-200">
+              <option value="standard" ${!isGender ? 'selected' : ''}>Pilihan Standar (Bobot %)</option>
+              <option value="gender" ${isGender ? 'selected' : ''}>Jenis Kelamin (Sinkron Nama)</option>
+            </select>
+
+            ${!isSynced ? `
+              <span id="weightSum_${q.id}" class="font-semibold mono ${weightSum === 100 ? 'text-emerald-400' : 'text-amber-400'}">
+                Total Bobot: ${weightSum}%
+              </span>
+            ` : ''}
+          </div>
+        </div>
+
+        ${isGender ? `
+          <div class="bg-emerald-950/30 border border-emerald-700/40 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-emerald-300 font-semibold">Sumber Kolom Nama:</span>
+              <select onchange="updateGenderSyncSource('${q.id}', this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-white">
+                <option value="">-- Nonaktifkan Sinkron (Pakai Bobot %) --</option>
+                ${nameQuestions.map(nq => `<option value="${nq.id}" ${q.syncWithNameId === nq.id ? 'selected' : ''}>${escapeHtml(nq.title)} (${nq.entryId})</option>`).join('')}
+              </select>
+            </div>
+            <span class="text-slate-300">Setiap nama pada baris ke-N otomatis memilih gender yang sesuai.</span>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          ${(q.options || []).map((opt, optIdx) => `
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col justify-between gap-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-slate-200">${escapeHtml(opt.label)}</span>
+                ${opt.nextSection === 'SUBMIT' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-300">Screen-Out</span>` : ''}
+              </div>
+
+              ${isSynced ? `
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80 text-[11px]">
+                  <span class="text-slate-400">Mapping Gender:</span>
+                  <select onchange="updateOptionGenderTag('${q.id}', ${optIdx}, this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-1 text-emerald-300 font-semibold">
+                    <option value="">-- Pilih --</option>
+                    <option value="male" ${opt.genderTag === 'male' ? 'selected' : ''}>Laki-laki (Male)</option>
+                    <option value="female" ${opt.genderTag === 'female' ? 'selected' : ''}>Perempuan (Female)</option>
+                  </select>
+                </div>
+              ` : `
+                <div class="flex items-center gap-2 pt-1">
+                  <input type="range" min="0" max="100" value="${opt.weight || 0}"
+                    oninput="updateOptionWeight('${q.id}', ${optIdx}, this.value); this.nextElementSibling.value = this.value"
+                    class="flex-1 accent-sky-500" />
+                  <input type="number" min="0" max="100" value="${opt.weight || 0}"
+                    onchange="updateOptionWeight('${q.id}', ${optIdx}, this.value)"
+                    class="w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-1 text-right text-xs mono text-white" />
+                  <span class="text-xs text-slate-400">%</span>
+                </div>
+              `}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== RESPONDENT DATA GENERATOR ====================
+function buildAllRespondentsData() {
+  const count = state.targetCount || 20;
+  const activeSections = computePassingPageHistory();
+  const pageHistoryStr = activeSections.join(',');
+
+  // Pre-build ordered pools for text/essay questions
+  const textPools = {};
+  state.questions.forEach(q => {
+    if (q.type === 'text' || q.type === 'paragraph') {
+      const base = [...(q.mappedList || [])];
+      if (base.length === 0) {
+        textPools[q.id] = Array.from({ length: count }, (_, i) => `Responden ${i + 1}`);
+      } else {
+        let expanded = [];
+        while (expanded.length < count) {
+          let chunk = [...base];
+          if (q.orderMode === 'shuffle') {
+            for (let i = chunk.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [chunk[i], chunk[j]] = [chunk[j], chunk[i]];
+            }
+          }
+          expanded = expanded.concat(chunk);
+        }
+        textPools[q.id] = expanded.slice(0, count);
+      }
+    }
+  });
+
+  const rows = [];
+  for (let r = 0; r < count; r++) {
+    const answers = {};
+    const displayAnswers = {};
+
+    // Pass 1: Fill text/name questions & standard choices
+    state.questions.forEach(q => {
+      if (!activeSections.includes(q.section || 0)) return;
+      if (q.type === 'text' || q.type === 'paragraph') {
+        const val = textPools[q.id][r];
+        answers[q.entryId] = val;
+        displayAnswers[q.id] = val;
+      } else if (q.role !== 'gender' || !q.syncWithNameId) {
+        const chosen = pickWeightedOption(q.options || []);
+        answers[q.entryId] = chosen;
+        displayAnswers[q.id] = chosen;
+      }
+    });
+
+    // Pass 2: Resolve gender-synced questions based on Pass 1 names
+    state.questions.forEach(q => {
+      if (!activeSections.includes(q.section || 0)) return;
+      if (q.role === 'gender' && q.syncWithNameId) {
+        const nameVal = displayAnswers[q.syncWithNameId] || '';
+        const detected = detectGenderFromName(nameVal);
+        const matchedOpt = (q.options || []).find(o => o.genderTag === detected)
+          || (q.options || []).find(o => {
+            const l = o.label.toLowerCase();
+            return detected === 'male' ? /laki|pria|male/.test(l) : /perempuan|wanita|female/.test(l);
+          })
+          || (q.options && q.options[0]);
+        const chosen = matchedOpt ? matchedOpt.label : '';
+        answers[q.entryId] = chosen;
+        displayAnswers[q.id] = chosen;
+      }
+    });
+
+    rows.push({
+      respondentNumber: r + 1,
+      pageHistory: pageHistoryStr,
+      answers,
+      displayAnswers
+    });
+  }
+
+  runtime.generatedRows = rows;
+  return rows;
+}
+
+function pickWeightedOption(options) {
+  if (!options || options.length === 0) return '';
+  const total = options.reduce((sum, o) => sum + (o.weight || 0), 0);
+  if (total <= 0) return options[0].label;
+  let rand = Math.random() * total;
+  for (const opt of options) {
+    rand -= (opt.weight || 0);
+    if (rand <= 0) return opt.label;
+  }
+  return options[options.length - 1].label;
+}
+
+// ==================== PREVIEW & CSV EXPORT ====================
+function previewBatchData() {
+  const rows = buildAllRespondentsData();
+  const activeSections = computePassingPageHistory();
+  const visibleQs = state.questions.filter(q => activeSections.includes(q.section || 0));
+
+  document.getElementById('previewRowBadge').textContent = `${rows.length} Baris`;
+  const thead = document.getElementById('previewTableHead');
+  const tbody = document.getElementById('previewTableBody');
+
+  thead.innerHTML = `
+    <tr>
+      <th class="p-2.5 border-b border-slate-800">#</th>
+      ${visibleQs.map(q => `<th class="p-2.5 border-b border-slate-800 whitespace-nowrap">${escapeHtml(q.title)}</th>`).join('')}
+    </tr>
+  `;
+
+  tbody.innerHTML = rows.slice(0, 100).map(row => `
+    <tr class="hover:bg-slate-800/40">
+      <td class="p-2.5 mono text-slate-400">${row.respondentNumber}</td>
+      ${visibleQs.map(q => `<td class="p-2.5 max-w-[220px] truncate">${escapeHtml(row.displayAnswers[q.id] || '-')}</td>`).join('')}
+    </tr>
+  `).join('');
+
+  logConsole(`Pratinjau dibuat untuk ${rows.length} responden (Gender tersinkronisasi).`, 'info');
+}
+
+function exportCSV() {
+  if (runtime.generatedRows.length === 0) buildAllRespondentsData();
+  const rows = runtime.generatedRows;
+  const headers = ['Responden', ...state.questions.map(q => `"${q.title.replace(/"/g, '""')}"`)];
+  const csvLines = [headers.join(',')];
+
+  rows.forEach(r => {
+    const line = [
+      r.respondentNumber,
+      ...state.questions.map(q => `"${String(r.displayAnswers[q.id] || '').replace(/"/g, '""')}"`)
+    ];
+    csvLines.push(line.join(','));
+  });
+
+  const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `FormFlow_Dataset_${rows.length}_Responden.csv`;
+  link.click();
+}
+
+// ==================== BATCH EXECUTION ENGINE ====================
+async function startBatchExecution() {
+  if (runtime.isRunning) return;
+  const mode = document.getElementById('execModeSelect').value;
+  const endpoint = getPostEndpoint(state.formUrl);
+
+  if (mode === 'live' && !endpoint) {
+    alert('Masukkan URL Google Form di Tab 1 terlebih dahulu sebelum menjalankan mode Live POST.');
+    switchTab(1);
+    return;
+  }
+
+  const rows = buildAllRespondentsData();
+  previewBatchData();
+
+  runtime.isRunning = true;
+  runtime.isPaused = false;
+  runtime.stopRequested = false;
+  runtime.currentIndex = 0;
+
+  updateRunButtons();
+  logConsole(`Memulai eksekusi ${rows.length} responden [Mode: ${mode.toUpperCase()}]...`, 'info');
+
+  for (let i = 0; i < rows.length; i++) {
+    if (runtime.stopRequested) {
+      logConsole(`Eksekusi dihentikan manual pada responden #${i + 1}.`, 'warn');
+      break;
+    }
+
+    while (runtime.isPaused && !runtime.stopRequested) {
+      document.getElementById('runStatusLabel').textContent = 'Dijeda (Paused)...';
+      await sleep(300);
+    }
+    if (runtime.stopRequested) break;
+
+    const row = rows[i];
+    document.getElementById('runStatusLabel').textContent = `Mengirim Responden #${row.respondentNumber}...`;
+
+    try {
+      if (mode === 'live') {
+        const formData = new URLSearchParams();
+        Object.entries(row.answers).forEach(([k, v]) => {
+          formData.append(k, v);
+        });
+        formData.append('fvv', '1');
+        formData.append('pageHistory', row.pageHistory);
+
+        await fetch(endpoint, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: formData.toString()
+        });
+      } else {
+        await sleep(120);
+      }
+
+      runtime.currentIndex = i + 1;
+      const pct = Math.round((runtime.currentIndex / rows.length) * 100);
+      document.getElementById('progressBar').style.width = `${pct}%`;
+      document.getElementById('progressCounter').textContent = `${runtime.currentIndex} / ${rows.length}`;
+
+      const previewSummary = Object.values(row.displayAnswers).slice(0, 2).join(' | ');
+      logConsole(`[OK #${row.respondentNumber}] ${previewSummary}`, 'success');
+    } catch (err) {
+      logConsole(`[ERR #${row.respondentNumber}] Gagal kirim: ${err.message}`, 'error');
+    }
+
+    // Human jitter delay before next respondent
+    if (i < rows.length - 1 && !runtime.stopRequested) {
+      const minD = parseFloat(document.getElementById('delayMinInput').value) || 1.5;
+      const maxD = parseFloat(document.getElementById('delayMaxInput').value) || 4.0;
+      const waitSec = +(minD + Math.random() * Math.max(0, maxD - minD)).toFixed(1);
+      let remaining = waitSec;
+      while (remaining > 0 && !runtime.stopRequested) {
+        if (!runtime.isPaused) {
+          document.getElementById('countdownLabel').textContent = `Jeda alami berikutnya: ${remaining.toFixed(1)} detik...`;
+          await sleep(200);
+          remaining -= 0.2;
+        } else {
+          await sleep(200);
+        }
+      }
+      document.getElementById('countdownLabel').textContent = '';
+    }
+  }
+
+  runtime.isRunning = false;
+  runtime.isPaused = false;
+  updateRunButtons();
+  document.getElementById('runStatusLabel').textContent = runtime.stopRequested ? 'Dihentikan' : 'Selesai 100%';
+  if (!runtime.stopRequested) {
+    playCompletionChime();
+    logConsole(`Selesai! ${runtime.currentIndex} responden berhasil diproses.`, 'success');
+  }
+}
+
+function togglePauseExecution() {
+  if (!runtime.isRunning) return;
+  runtime.isPaused = !runtime.isPaused;
+  document.getElementById('btnPauseRun').textContent = runtime.isPaused ? 'Resume' : 'Pause';
+  logConsole(runtime.isPaused ? 'Proses dijeda.' : 'Proses dilanjutkan.', 'warn');
+}
+
+function stopBatchExecution() {
+  if (!runtime.isRunning) return;
+  runtime.stopRequested = true;
+}
+
+function updateRunButtons() {
+  document.getElementById('btnStartRun').disabled = runtime.isRunning;
+  document.getElementById('btnPauseRun').disabled = !runtime.isRunning;
+  document.getElementById('btnStopRun').disabled = !runtime.isRunning;
+  document.getElementById('btnPauseRun').textContent = 'Pause';
+}
+
+// ==================== NODE.JS WORKER SCRIPT GENERATOR ====================
+function openNodeModal() {
+  const rows = buildAllRespondentsData();
+  const endpoint = getPostEndpoint(state.formUrl) || 'https://docs.google.com/forms/d/e/GANTI_ID_FORM/formResponse';
+  const script = `// Jalankan di terminal: node worker.js (Membutuhkan Node.js v18+)
+const ENDPOINT = ${JSON.stringify(endpoint)};
+const PAYLOADS = ${JSON.stringify(rows.map(r => ({ answers: r.answers, pageHistory: r.pageHistory })), null, 2)};
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+async function run() {
+  console.log("Memulai pengiriman " + PAYLOADS.length + " responden...");
+  for (let i = 0; i < PAYLOADS.length; i++) {
+    const body = new URLSearchParams();
+    for (const [k, v] of Object.entries(PAYLOADS[i].answers)) body.append(k, v);
+    body.append("fvv", "1");
+    body.append("pageHistory", PAYLOADS[i].pageHistory);
+
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: body.toString()
+    });
+    console.log(\`Responden #\${i + 1} -> HTTP Status: \${res.status} \${res.status === 200 ? "(SUKSES MASUK)" : "(CEK VALIDASI FORM)"}\`);
+    await sleep(1500 + Math.random() * 2000);
+  }
+}
+run();`;
+
+  document.getElementById('nodeScriptArea').value = script;
+  document.getElementById('nodeModal').classList.remove('hidden');
+}
+
+function closeNodeModal() {
+  document.getElementById('nodeModal').classList.add('hidden');
+}
+
+function copyNodeScript() {
+  const area = document.getElementById('nodeScriptArea');
+  area.select();
+  document.execCommand('copy');
+  alert('Kode Node.js Worker berhasil disalin!');
+}
+
+// ==================== UTILITIES ====================
+async function toggleWakeLock() {
+  const dot = document.getElementById('wakeDot');
+  const text = document.getElementById('wakeText');
+  if (!('wakeLock' in navigator)) {
+    alert('Browser Anda tidak mendukung Wake Lock API.');
+    return;
+  }
+  if (runtime.wakeLock) {
+    await runtime.wakeLock.release();
+    runtime.wakeLock = null;
+    dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+    text.textContent = 'Anti-Sleep: OFF';
+  } else {
+    try {
+      runtime.wakeLock = await navigator.wakeLock.request('screen');
+      dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+      text.textContent = 'Anti-Sleep: ON';
+    } catch (e) {
+      alert('Gagal mengaktifkan Anti-Sleep: ' + e.message);
+    }
+  }
+}
+
+function logConsole(msg, type = 'info') {
+  const box = document.getElementById('consoleBox');
+  const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+  const color = type === 'success' ? 'text-emerald-400' : (type === 'error' ? 'text-rose-400' : (type === 'warn' ? 'text-amber-400' : 'text-sky-300'));
+  const line = document.createElement('div');
+  line.className = color;
+  line.textContent = `[${time}] ${msg}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearConsole() {
+  document.getElementById('consoleBox').innerHTML = '';
+}
+
+function playCompletionChime() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+    osc.frequency.setValueAtTime(880, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.5);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.5);
+  } catch (e) {}
+}
+
+function sleep(ms) {
+  return new Promise(r => setTimeout(r, ms));
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
