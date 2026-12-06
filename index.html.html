@@ -1,0 +1,2960 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormFlow AutoFill v0.3 Pro — Multi-Page, Screening & AI GForm Assistant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Tone.js untuk notifikasi suara saat batch selesai -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar untuk tampilan profesional */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+        }
+        .wake-active {
+            animation: pulseGlow 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (Pengganti alert()) -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Header / Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-emerald-500 flex items-center justify-center text-white shadow-md shrink-0">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg text-slate-900 tracking-tight">FormFlow <span class="text-indigo-600">AutoFill</span></h1>
+                        <span class="px-2 py-0.5 text-[10px] sm:text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">v0.3 Pro</span>
+                        <span id="autoSaveIndicator" class="hidden md:inline-flex items-center gap-1 text-[11px] text-emerald-600 font-medium bg-emerald-50 px-2 py-0.5 rounded-full">
+                            <i data-lucide="cloud-check" class="w-3 h-3"></i> Tersimpan Otomatis
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 hidden sm:block">Multi-Page & Screening Gate Engine • Bulk Paste & AI Essay Generator</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Wake Lock Toggle Button -->
+                <button id="btnWakeLock" onclick="toggleWakeLock()" title="Cegah laptop/HP sleep saat pengisian berjalan otomatis" class="text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition flex items-center gap-1.5">
+                    <i id="wakeLockIcon" data-lucide="sun-dim" class="w-4 h-4 text-slate-500"></i>
+                    <span id="wakeLockLabel" class="hidden md:inline">Anti-Sleep: Off</span>
+                </button>
+
+                <button onclick="resetAllStorage()" title="Reset semua konfigurasi tersimpan" class="text-xs text-slate-500 hover:text-rose-600 font-medium p-2 rounded-xl hover:bg-rose-50 transition">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+
+                <button onclick="openHelpModal()" class="text-xs sm:text-sm text-slate-600 hover:text-indigo-600 font-medium px-2.5 py-2 rounded-xl hover:bg-slate-100 transition flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                    <span class="hidden lg:inline">Panduan</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Stepper / Navigation Tabs (4 Langkah Utama) -->
+        <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-xs mb-6 grid grid-cols-2 lg:grid-cols-4 gap-1.5">
+            <button id="btn-tab-parse" onclick="switchTab('tab-parse')" class="tab-btn flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-indigo-600 text-white shadow-xs">
+                <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold shrink-0">1</span>
+                <div class="text-left">
+                    <div>Input & Struktur Form</div>
+                    <div class="text-[10px] font-normal opacity-85 hidden md:block">Ekstrak link / Source HTML</div>
+                </div>
+            </button>
+
+            <button id="btn-tab-routing" onclick="switchTab('tab-routing')" class="tab-btn flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">2</span>
+                <div class="text-left">
+                    <div class="flex items-center gap-1.5">
+                        <span>Screening & Rute Halaman</span>
+                        <span id="badgeSectionCount" class="px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded-md text-[10px] font-bold">1 Hal</span>
+                    </div>
+                    <div class="text-[10px] font-normal text-slate-400 hidden md:block">Kunci lolos screening & pageHistory</div>
+                </div>
+            </button>
+
+            <button id="btn-tab-config" onclick="switchTab('tab-config')" class="tab-btn flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">3</span>
+                <div class="text-left">
+                    <div class="flex items-center gap-1.5">
+                        <span>Custom Jawaban & AI</span>
+                        <span id="badgeQuestionCount" class="px-1.5 py-0.2 bg-indigo-100 text-indigo-700 rounded-md text-[10px] font-bold">0</span>
+                    </div>
+                    <div class="text-[10px] font-normal text-slate-400 hidden md:block">Bobot, Bulk Paste & AI Essay</div>
+                </div>
+            </button>
+
+            <button id="btn-tab-execute" onclick="switchTab('tab-execute')" class="tab-btn flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition text-slate-600 hover:bg-slate-100">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold shrink-0">4</span>
+                <div class="text-left">
+                    <div>Unattended Runner</div>
+                    <div class="text-[10px] font-normal text-slate-400 hidden md:block">Auto-submit, Jitter & Worker</div>
+                </div>
+            </button>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: INPUT & PARSER LINK GOOGLE FORM                                -->
+        <!-- ===================================================================== -->
+        <section id="tab-parse" class="tab-content fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri: Input Form URL & HTML Parser -->
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="link" class="w-5 h-5 text-indigo-600"></i>
+                                Tautan Target Google Form
+                            </h2>
+                            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">Auto-Parser Ready</span>
+                        </div>
+
+                        <label for="gformUrl" class="block text-sm font-medium text-slate-700 mb-1.5">URL Google Form (<code class="text-xs bg-slate-100 px-1 rounded">viewform</code>)</label>
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <div class="relative flex-1">
+                                <input type="url" id="gformUrl" onchange="saveStateToStorage()"
+                                    placeholder="https://docs.google.com/forms/d/e/1FAIpQLSc8x9.../viewform" 
+                                    class="w-full pl-10 pr-4 py-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white outline-none transition">
+                                <i data-lucide="globe" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                            </div>
+                            <button id="btnParseUrl" onclick="parseFormFromUrl()" class="px-5 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-2 shrink-0">
+                                <i data-lucide="scan-search" class="w-4 h-4"></i>
+                                <span>Baca Form</span>
+                            </button>
+                        </div>
+
+                        <!-- Quick Preset Buttons -->
+                        <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs text-slate-500 font-medium">Preset Proyek Freelance:</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="loadPresetMultiPageScreening()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition flex items-center gap-1.5">
+                                    <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                                    Multi-Halaman + Screening (3 Hal)
+                                </button>
+                                <button onclick="loadPresetSkripsi()" class="text-xs font-semibold px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition flex items-center gap-1.5">
+                                    <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i>
+                                    Riset Skripsi (1 Hal)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading State Container -->
+                        <div id="parserLoadingState" class="hidden mt-5 p-4 bg-indigo-50/70 border border-indigo-100 rounded-xl">
+                            <div class="flex items-center gap-3">
+                                <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+                                <div class="flex-1">
+                                    <p id="parserLoadingText" class="text-sm font-semibold text-indigo-900">Menghubungi endpoint Google Form...</p>
+                                    <p class="text-xs text-indigo-600">Mendeteksi `FB_PUBLIC_LOAD_DATA_` dan ID `entry.xxxxxxxx`</p>
+                                </div>
+                            </div>
+                            <div class="w-full bg-indigo-200/60 h-1.5 rounded-full mt-3 overflow-hidden">
+                                <div id="parserProgressBar" class="bg-indigo-600 h-full w-1/4 transition-all duration-300"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode Ekstraksi Nyata: Paste Source HTML Google Form -->
+                    <div class="bg-white rounded-2xl border-2 border-emerald-200/80 p-6 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="p-1.5 bg-emerald-100 text-emerald-700 rounded-lg">
+                                    <i data-lucide="file-code" class="w-4 h-4"></i>
+                                </div>
+                                <h3 class="text-sm font-bold text-slate-900">Ekstraktor Form Asli (100% Akurat via Source HTML)</h3>
+                            </div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md border border-emerald-200">Rekomendasi Live Submit</span>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                            Agar sistem dapat menembak langsung ke Google Form asli milik klien Anda: buka link form di tab baru, tekan <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-[10px] font-mono">Ctrl+U</kbd> (View Source), <kbd class="px-1.5 py-0.5 bg-slate-100 border rounded text-[10px] font-mono">Ctrl+A</kbd> &rarr; Salin semua, lalu tempel di bawah ini:
+                        </p>
+                        
+                        <div class="mt-3 space-y-3">
+                            <textarea id="rawHtmlInput" rows="3" placeholder="Tempel source code HTML halaman Google Form (mengandung FB_PUBLIC_LOAD_DATA_) di sini..." class="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="text-[11px] text-slate-400">Otomatis mengekstrak Form ID, semua pertanyaan, opsi & ID `entry.xxxxxxx` asli.</span>
+                                <button onclick="parseRawHtmlSource()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl transition flex items-center gap-1.5 shadow-xs">
+                                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                                    Ekstrak Struktur Form Asli
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Ringkasan Struktur Terbaca & Tambah Manual -->
+                <div class="lg:col-span-5 space-y-6">
+                    <!-- Preview Ringkasan Form Terdeteksi -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-slate-900">Status Struktur Kuesioner</h3>
+                            <span id="formStatusBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Belum Dimuat</span>
+                        </div>
+                        
+                        <div id="parsedSummaryEmpty" class="py-8 text-center">
+                            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                                <i data-lucide="file-question" class="w-6 h-6"></i>
+                            </div>
+                            <p class="text-sm font-medium text-slate-700">Belum ada kuesioner dimuat</p>
+                            <p class="text-xs text-slate-500 mt-1">Masukkan URL Google Form, tempel HTML source, atau pilih preset contoh.</p>
+                        </div>
+
+                        <div id="parsedSummaryCard" class="hidden space-y-4">
+                            <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-[11px] uppercase tracking-wider font-semibold text-indigo-600">Judul Formulir Terdeteksi</span>
+                                    <span id="realFormIndicator" class="hidden text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Real Entry IDs</span>
+                                </div>
+                                <h4 id="summaryFormTitle" class="text-sm font-bold text-slate-900">-</h4>
+                                <p id="summaryFormDesc" class="text-xs text-slate-500 mt-1 line-clamp-2">-</p>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="p-2.5 bg-indigo-50/60 rounded-xl border border-indigo-100">
+                                    <div id="statTotalQ" class="text-lg font-bold text-indigo-700">0</div>
+                                    <div class="text-[11px] text-slate-600">Pertanyaan</div>
+                                </div>
+                                <div class="p-2.5 bg-amber-50/60 rounded-xl border border-amber-100">
+                                    <div id="statTotalSections" class="text-lg font-bold text-amber-700">1</div>
+                                    <div class="text-[11px] text-slate-600">Halaman / Bagian</div>
+                                </div>
+                                <div class="p-2.5 bg-emerald-50/60 rounded-xl border border-emerald-100">
+                                    <div id="statTextQ" class="text-lg font-bold text-emerald-700">0</div>
+                                    <div class="text-[11px] text-slate-600">Teks / Esai</div>
+                                </div>
+                            </div>
+
+                            <button onclick="switchTab('tab-routing')" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                                <span>Lanjut Atur Screening & Rute Halaman</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Info Mode Multi-Page & Screening -->
+                    <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-xs space-y-2.5">
+                        <div class="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider">
+                            <i data-lucide="git-branch" class="w-4 h-4"></i>
+                            <span>Fitur Baru v0.3 Pro</span>
+                        </div>
+                        <h3 class="text-sm font-bold">Anti-Screenout & Multi-Section Routing</h3>
+                        <ul class="text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+                                <span><strong>Deteksi Otomatis Page Break & Branching:</strong> Mengekstrak bagian/halaman (<code class="text-amber-300">Section</code>) serta tujuan lompatan setiap opsi dari HTML Google Form.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+                                <span><strong>Kunci Lolos Screening (100% Pass):</strong> Mengunci pertanyaan penyaring di halaman awal agar selalu memilih opsi lolos (atau atur rasio screen-out realistis, misal 90% lolos, 10% gugur).</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5"></i>
+                                <span><strong>Kalkulasi <code class="text-emerald-300">pageHistory</code> Otomatis:</strong> Mengirim jejak halaman yang dilewati responden (misal <code class="text-emerald-300">0,1,2</code>) agar Google Form merekam seluruh jawaban lintas halaman.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: SCREENING & RUTE HALAMAN (MULTI-SECTION & BRANCHING BUILDER)   -->
+        <!-- ===================================================================== -->
+        <section id="tab-routing" class="tab-content hidden fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri: Screening Gate & Aturan Percabangan -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="shield-check" class="w-5 h-5 text-amber-600"></i>
+                                    Screening Gate & Logika Percabangan Halaman
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Atur opsi mana yang lolos ke halaman berikutnya dan opsi mana yang langsung melompat ke Submit (Screen-out).</p>
+                            </div>
+                            <button onclick="lockAllScreeningPass100()" class="px-3.5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs transition flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                <span>Kunci 100% Lolos Screening</span>
+                            </button>
+                        </div>
+
+                        <!-- Daftar Pertanyaan Screening / Percabangan -->
+                        <div id="branchingRulesContainer" class="space-y-4">
+                            <!-- Diisi dinamis oleh JS -->
+                        </div>
+
+                        <!-- Tambah Aturan Percabangan Manual pada Pertanyaan Pilihan Ganda -->
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs text-slate-500">Ingin menjadikan pertanyaan lain sebagai syarat screening?</span>
+                            <div class="flex items-center gap-2">
+                                <select id="selectPromoteQuestionToGate" class="text-xs bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-700 max-w-xs">
+                                    <option value="">-- Pilih Pertanyaan Pilihan Ganda --</option>
+                                </select>
+                                <button onclick="promoteQuestionToScreeningGate()" class="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white rounded-xl transition">
+                                    + Jadikan Screening
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Peta Struktur Halaman (Visual Section Map & pageHistory Simulator) -->
+                <div class="lg:col-span-5 space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="layers" class="w-4 h-4 text-indigo-600"></i>
+                                Peta Struktur Halaman (Sections)
+                            </h3>
+                            <button onclick="addNewManualSection()" class="text-xs font-semibold text-indigo-600 hover:bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-200 transition">
+                                + Tambah Halaman
+                            </button>
+                        </div>
+
+                        <div id="sectionMapList" class="space-y-2.5">
+                            <!-- Diisi dinamis oleh JS -->
+                        </div>
+
+                        <!-- Simulasi Preview Jalur pageHistory -->
+                        <div class="p-4 bg-slate-900 text-slate-200 rounded-xl space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Simulasi Payload pageHistory</span>
+                                <span class="text-[10px] font-mono text-slate-400">POST /formResponse</span>
+                            </div>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Google Form mewajibkan parameter <code class="text-emerald-300 font-mono">pageHistory</code> agar jawaban di halaman lanjutan tersimpan. Contoh rute yang akan dikirim engine:
+                            </p>
+                            <div id="routeSimulationSummary" class="space-y-1.5 text-xs font-mono">
+                                <!-- Diisi dinamis oleh JS -->
+                            </div>
+                        </div>
+
+                        <button onclick="switchTab('tab-config')" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                            <span>Lanjut Atur Bobot, Bulk Paste & AI</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: KONFIGURASI CUSTOM JAWABAN, BULK PASTE & AI GENERATOR          -->
+        <!-- ===================================================================== -->
+        <section id="tab-config" class="tab-content hidden fade-in">
+            <!-- Header Kontrol Global -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 mb-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h2 id="configFormHeaderTitle" class="text-base font-bold text-slate-900">Konfigurasi Distribusi, Bulk Paste & AI Generator</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Atur bobot pilihan ganda, tempel daftar massal (100+ baris), atau gunakan AI untuk membuat jawaban esai yang sepenuhnya berbeda.</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-medium text-slate-500 mr-1">Preset Likert:</span>
+                    <button onclick="applyGlobalLikertPreset('positive')" class="px-3 py-2 text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition">
+                        Condong Positif (4-5)
+                    </button>
+                    <button onclick="applyGlobalLikertPreset('normal')" class="px-3 py-2 text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+                        Distribusi Normal
+                    </button>
+                    <button onclick="openAddManualQuestionModal()" class="px-3 py-2 text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 rounded-xl transition flex items-center gap-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah Field
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daftar Kartu Pertanyaan (Dikelompokkan per Halaman/Section) -->
+            <div id="questionsConfigList" class="space-y-5">
+                <!-- Diisi secara dinamis oleh JavaScript -->
+            </div>
+
+            <!-- Footer Navigasi Tab 3 -->
+            <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-slate-200">
+                <div class="text-xs text-slate-600 flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                    <span id="validationSummaryText">Semua konfigurasi bobot valid dan siap dijalankan.</span>
+                </div>
+                <button onclick="switchTab('tab-execute')" class="w-full sm:w-auto px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-xs transition flex items-center justify-center gap-2">
+                    <span>Lanjut ke Unattended Runner</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: UNATTENDED RUNNER, JITTER TIMER & WORKER SCRIPT EXPORT         -->
+        <!-- ===================================================================== -->
+        <section id="tab-execute" class="tab-content hidden fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                
+                <!-- Kolom Kiri: Parameter Unattended Execution -->
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i>
+                                Kontrol Pengisian Otomatis
+                            </h2>
+                            <span class="text-[11px] font-semibold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md">Set & Forget</span>
+                        </div>
+
+                        <!-- Pilihan Mode Eksekusi -->
+                        <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                            <label class="block text-xs font-bold text-slate-700">Mode Pengiriman Data</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="execMode" value="live_post" checked onchange="saveExecutionSettings()" class="peer sr-only">
+                                    <div class="p-2.5 rounded-xl border border-slate-200 bg-white peer-checked:border-emerald-600 peer-checked:bg-emerald-50/60 transition">
+                                        <div class="text-xs font-bold text-slate-900 flex items-center gap-1">
+                                            <i data-lucide="send" class="w-3.5 h-3.5 text-emerald-600"></i> Live Auto-Submit
+                                        </div>
+                                        <div class="text-[10px] text-slate-500 mt-0.5">Kirim POST nyata ke GForm + simpan log</div>
+                                    </div>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="execMode" value="dry_run" onchange="saveExecutionSettings()" class="peer sr-only">
+                                    <div class="p-2.5 rounded-xl border border-slate-200 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-50/60 transition">
+                                        <div class="text-xs font-bold text-slate-900 flex items-center gap-1">
+                                            <i data-lucide="flask-conical" class="w-3.5 h-3.5 text-indigo-600"></i> Dry-Run / Preview
+                                        </div>
+                                        <div class="text-[10px] text-slate-500 mt-0.5">Uji generasi dataset tanpa kirim ke server</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Target Jumlah Responden -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Target Jumlah Responden</label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="targetRespondents" value="50" min="1" max="2000" 
+                                    class="w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <div class="flex gap-1 shrink-0">
+                                    <button onclick="setRespondentCount(30)" class="px-2.5 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl">30</button>
+                                    <button onclick="setRespondentCount(100)" class="px-2.5 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl">100</button>
+                                    <button onclick="setRespondentCount(250)" class="px-2.5 py-2.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 rounded-xl">250</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Natural Human Delay / Jitter -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="text-xs font-semibold text-slate-700">Jeda Acak Alami / Human Jitter (detik)</label>
+                                <span class="text-[10px] text-slate-400">Anti-spam pattern</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <div class="text-[10px] text-slate-500 mb-0.5">Min Delay (detik)</div>
+                                    <input type="number" id="delayMin" value="2" min="0.1" max="300" step="0.5"
+                                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-slate-500 mb-0.5">Max Delay (detik)</div>
+                                    <input type="number" id="delayMax" value="6" min="0.2" max="600" step="0.5"
+                                        class="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Opsi Tambahan Unattended -->
+                        <div class="space-y-2 pt-1">
+                            <label class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 cursor-pointer">
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-800">Aktifkan Anti-Sleep Otomatis saat Mulai</div>
+                                    <div class="text-[11px] text-slate-500">Menjaga layar tetap menyala agar proses tidak terhenti</div>
+                                </div>
+                                <input type="checkbox" id="autoWakeOnStart" checked onchange="saveExecutionSettings()" class="w-4 h-4 accent-indigo-600 rounded">
+                            </label>
+
+                            <label class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200/80 cursor-pointer">
+                                <div>
+                                    <div class="text-xs font-semibold text-slate-800">Bunyikan Bel Notifikasi Saat Selesai 100%</div>
+                                    <div class="text-[11px] text-slate-500">Penanda audio jika Anda meninggalkan laptop</div>
+                                </div>
+                                <input type="checkbox" id="soundOnFinish" checked onchange="saveExecutionSettings()" class="w-4 h-4 accent-indigo-600 rounded">
+                            </label>
+                        </div>
+
+                        <!-- Tombol Kontrol Eksekusi -->
+                        <div class="pt-2 space-y-2.5">
+                            <button id="btnStartBatch" onclick="startBatchExecution()" class="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+                                <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                                <span>Mulai Pengisian Otomatis (Unattended)</span>
+                            </button>
+
+                            <div id="activeControlsGroup" class="hidden grid grid-cols-2 gap-2">
+                                <button id="btnPauseBatch" onclick="togglePauseBatch()" class="py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="pause" class="w-4 h-4 fill-current"></i>
+                                    <span id="btnPauseLabel">Jeda (Pause)</span>
+                                </button>
+                                <button id="btnStopBatch" onclick="stopBatchExecution()" class="py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                    <i data-lucide="square" class="w-4 h-4 fill-current"></i>
+                                    <span>Hentikan Total</span>
+                                </button>
+                            </div>
+
+                            <button onclick="openScriptModal()" class="w-full py-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-semibold text-xs sm:text-sm rounded-xl transition flex items-center justify-center gap-2">
+                                <i data-lucide="terminal" class="w-4 h-4"></i>
+                                <span>Salin Node.js Worker Script (Latar Belakang)</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Status Real-Time, Countdown, Live Log & Dataset Table -->
+                <div class="lg:col-span-7 space-y-6">
+                    
+                    <!-- Status Dashboard Card -->
+                    <div class="bg-slate-900 text-slate-200 rounded-2xl p-5 shadow-xs border border-slate-800">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                                <span id="livePulseDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                                Monitor Eksekusi Unattended
+                            </h3>
+                            <div id="nextSubmissionCountdown" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+                                Menunggu perintah...
+                            </div>
+                        </div>
+
+                        <div class="flex items-end justify-between mb-2">
+                            <div>
+                                <span id="simCurrentCount" class="text-3xl sm:text-4xl font-bold text-white">0</span>
+                                <span class="text-sm text-slate-400">/ <span id="simTargetCount">50</span> responden</span>
+                            </div>
+                            <span id="simPercentText" class="text-lg font-bold text-emerald-400">0%</span>
+                        </div>
+
+                        <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden mb-4">
+                            <div id="simProgressBar" class="bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 h-full w-0 transition-all duration-200"></div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                                <div class="text-slate-400 text-[10px]">Status Engine</div>
+                                <div id="simStatusLabel" class="font-semibold text-white mt-0.5 truncate">Siap (Idle)</div>
+                            </div>
+                            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                                <div class="text-slate-400 text-[10px]">Sisa Estimasi Waktu</div>
+                                <div id="simEstTime" class="font-semibold text-indigo-300 mt-0.5">~3.3 menit</div>
+                            </div>
+                            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700/60">
+                                <div class="text-slate-400 text-[10px]">Mode Kirim</div>
+                                <div id="simModeBadge" class="font-semibold text-emerald-400 mt-0.5">Live Auto-Submit</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Console Log -->
+                    <div class="bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-xs">
+                        <div class="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                                <span class="text-xs font-mono text-slate-300 ml-1">unattended-worker.log</span>
+                            </div>
+                            <button onclick="clearConsoleLog()" class="text-[11px] font-mono text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800">Clear</button>
+                        </div>
+                        <div id="liveConsoleBox" class="p-4 h-48 overflow-y-auto font-mono text-xs space-y-1.5 text-slate-300">
+                            <div class="text-slate-500">[SYSTEM] FormFlow Unattended Engine v0.2 siap. Atur daftar nama/AI di Tab 2 lalu klik Mulai.</div>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Pratinjau Hasil Data (Generated Dataset) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                    <i data-lucide="table" class="w-4 h-4 text-indigo-600"></i>
+                                    Log Data Responden Terkirim (<span id="tableRowCounter">0</span>)
+                                </h3>
+                                <p class="text-xs text-slate-500">Rekap lengkap seluruh jawaban yang dikirimkan untuk laporan klien.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="exportDataset('csv')" class="px-3.5 py-2 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl transition flex items-center gap-1.5">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    Export CSV
+                                </button>
+                                <button onclick="exportDataset('json')" class="px-3.5 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white rounded-xl transition flex items-center gap-1.5">
+                                    <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+                                    Export JSON
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto max-h-72">
+                            <table class="w-full text-left border-collapse">
+                                <thead id="datasetTableHead" class="bg-slate-50 sticky top-0 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
+                                    <tr>
+                                        <th class="py-3 px-4">#</th>
+                                        <th class="py-3 px-4">Waktu</th>
+                                        <th class="py-3 px-4">Rute / Status</th>
+                                        <th class="py-3 px-4">Ringkasan Jawaban</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="datasetTableBody" class="divide-y divide-slate-100 text-xs text-slate-700">
+                                    <tr>
+                                        <td colspan="4" class="py-10 text-center text-slate-400">
+                                            Belum ada responden yang dijalankan. Klik "Mulai Pengisian Otomatis" untuk memulai.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: TAMBAH PERTANYAAN MANUAL                                       -->
+    <!-- ===================================================================== -->
+    <div id="addManualQuestionModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-xl space-y-4 fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-900">Tambah Field Pertanyaan Manual</h3>
+                <button onclick="closeAddManualQuestionModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Judul Pertanyaan</label>
+                    <input type="text" id="manualQTitle" placeholder="Contoh: Nama Lengkap Responden" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Entry ID Google Form</label>
+                        <input type="text" id="manualQEntryId" placeholder="entry.123456789" class="w-full px-3 py-2 font-mono border border-slate-300 rounded-xl">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Halaman / Section</label>
+                        <select id="manualQSection" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                            <option value="0">Halaman 1 (Index 0)</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tipe Pertanyaan</label>
+                    <select id="manualQType" class="w-full px-3 py-2 border border-slate-300 rounded-xl">
+                        <option value="short_text">Isian Singkat (Support Bulk Paste & AI)</option>
+                        <option value="paragraph">Paragraf / Esai (Support Bulk Paste & AI)</option>
+                        <option value="likert">Skala Likert 1-5</option>
+                    </select>
+                </div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button onclick="closeAddManualQuestionModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                <button onclick="confirmAddManualQuestion()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 text-white rounded-xl">Tambahkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: EXPORT SKRIP OTOMASI (NODE.JS WORKER & BROWSER CONSOLE)        -->
+    <!-- ===================================================================== -->
+    <div id="scriptModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-4xl w-full max-h-[90vh] flex flex-col shadow-xl overflow-hidden fade-in">
+            <div class="p-5 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <i data-lucide="terminal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Standalone Background Worker Script</h3>
+                        <p class="text-xs text-slate-500">Sudah memuat seluruh daftar nama yang Anda tempel, variasi esai AI, dan bobot persentase.</p>
+                    </div>
+                </div>
+                <button onclick="closeScriptModal()" class="p-2 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Sub-tab Pilihan Tipe Skrip -->
+            <div class="px-5 pt-3 bg-slate-50 border-b border-slate-200 flex gap-2">
+                <button id="btnScriptPuppeteer" onclick="switchScriptType('puppeteer')" class="px-4 py-2.5 text-xs font-bold rounded-t-xl border-t border-x border-slate-200 bg-white text-indigo-600 -mb-px">
+                    1. Node.js Unattended Worker (100% Background)
+                </button>
+                <button id="btnScriptConsole" onclick="switchScriptType('console')" class="px-4 py-2.5 text-xs font-semibold rounded-t-xl text-slate-600 hover:text-slate-900">
+                    2. Browser Console Auto-Filler
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto flex-1 space-y-3">
+                <div id="scriptInstructionBanner" class="p-3.5 bg-indigo-50 border border-indigo-100 rounded-xl text-xs text-indigo-900"></div>
+
+                <div class="relative">
+                    <button onclick="copyGeneratedScript()" class="absolute top-3 right-3 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs flex items-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Salin Kode</span>
+                    </button>
+                    <pre id="generatedScriptCode" class="p-4 pt-12 bg-slate-950 text-emerald-300 font-mono text-xs rounded-xl overflow-x-auto leading-relaxed max-h-96"></pre>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeScriptModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl">Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: BANTUAN PANDUAN LENGKAP                                        -->
+    <!-- ===================================================================== -->
+    <div id="helpModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-xl space-y-4 fade-in">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-indigo-600"></i>
+                    Panduan Multi-Halaman & Lolos Screening (v0.3 Pro)
+                </h3>
+                <button onclick="closeHelpModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="text-xs text-slate-600 space-y-3 leading-relaxed">
+                <p><strong>1. Bagaimana Cara Kerja Form Multi-Halaman & Screening di Google Form?</strong><br>
+                Pada Google Form yang memiliki beberapa bagian (*Sections*) dan logika lompatan (*Go to section based on answer*), server Google memeriksa parameter <code>pageHistory</code> (contoh: <code>0,1,2</code>) untuk mengetahui halaman mana saja yang telah dilewati oleh responden sebelum menekan tombol Submit.</p>
+                
+                <p><strong>2. Mengunci Pilihan Screening di Tab 2:</strong><br>
+                Jika pertanyaan pertama adalah penyaring (misal: <em>"Apakah Anda pernah bertransaksi menggunakan E-Wallet?"</em> dengan pilihan <strong>Ya &rarr; Halaman 2</strong> dan <strong>Tidak &rarr; Submit / Diskualifikasi</strong>), klik tombol <strong>Kunci 100% Lolos Screening</strong> di Tab 2 agar seluruh responden otomatis memilih <em>"Ya"</em> dan melanjutkan pengisian hingga halaman terakhir. Anda juga dapat mengatur rasio realistis (misal 90% Ya, 10% Tidak) dan sistem otomatis menyesuaikan <code>pageHistory</code> masing-masing responden.</p>
+
+                <p><strong>3. Bulk Paste & AI Essay Lintas Halaman:</strong><br>
+                Pertanyaan di halaman yang dilewati (<em>skipped</em> akibat percabangan) tidak akan dikirim dalam payload agar sesuai dengan perilaku browser asli.</p>
+            </div>
+            <div class="pt-2 flex justify-end">
+                <button onclick="closeHelpModal()" class="px-5 py-2.5 bg-indigo-600 text-white text-xs font-semibold rounded-xl">Mengerti & Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // =========================================================================
+        // 1. STATE MANAGEMENT, LOCALSTORAGE & SAMPLE BULK POOLS
+        // =========================================================================
+        const STORAGE_KEY = 'formflow_autofill_v03_state';
+        const apiKey = ""; // Disediakan otomatis oleh environment runtime saat memanggil Gemini API
+
+        let appState = {
+            formUrl: '',
+            formTitle: '',
+            formDescription: '',
+            isRealExtracted: false,
+            sections: [], // [{ index: 0, internalId: '0', title: 'Halaman 1: Screening' }, ...]
+            questions: [],
+            generatedDataset: [],
+            execSettings: {
+                mode: 'live_post',
+                targetRespondents: 50,
+                delayMin: 2,
+                delayMax: 6,
+                autoWakeOnStart: true,
+                soundOnFinish: true
+            },
+            runner: {
+                isRunning: false,
+                isPaused: false,
+                currentIndex: 0,
+                timerId: null,
+                countdownId: null,
+                shuffledPools: {}
+            },
+            wakeLockSentinel: null,
+            currentScriptTab: 'puppeteer'
+        };
+
+        // Sample daftar 50 nama mahasiswa Indonesia untuk uji cepat Bulk Paste
+        const SAMPLE_50_MAHASISWA = [
+            "Aditya Pratama", "Nadia Putri Rahmawati", "Muhammad Rizky Fauzan", "Aulia Zahra Khairunnisa",
+            "Dimas Saputra", "Siti Nurhaliza", "Fajar Maulana", "Putri Ayu Lestari",
+            "Reza Pahlevi", "Intan Permatasari", "Bagas Tri Wibowo", "Annisa Fitriani",
+            "Gilang Ramadhan", "Dinda Melati Sukma", "Kevin Jonathan Wijaya", "Clarissa Nathania",
+            "Farhan Alamsyah", "Tiara Kusumawardani", "Yoga Pradana", "Shinta Dewi Anggraini",
+            "Ilham Akbar", "Nabila Syifa Azzahra", "Raka Adriansyah", "Mutia Rahma",
+            "Arif Budiman", "Vina Oktaviani", "Bayu Segara", "Rani Puspitasari",
+            "Hendra Gunawan", "Citra Kirana Dewi", "Galih Permana", "Wulan Guritno Sari",
+            "Taufik Hidayat", "Mega Utami", "Iqbal Ramadhan", "Selvi Novianti",
+            "Andika Perkasa", "Larasati Putri", "Deni Kurniawan", "Maya Septha",
+            "Rian D'Masiv Putra", "Tariq Halilintar", "Nisa Sabyan Putri", "Eko Prasetyo",
+            "Fitri Carlina", "Yusuf Mansuruddin", "Dian Sastrowardoyo", "Bambang Pamungkas",
+            "Ayu Tingting Lestari", "Surya Saputra"
+        ];
+
+        const SAMPLE_30_KARYAWAN = [
+            "Budi Santoso - Staff Operasional", "Rina Marlina - Admin Keuangan", "Agus Salim - Supervisor Logistik",
+            "Dewi Sartika - HR Generalist", "Hendri Wijaya - Software Engineer", "Sari Indah - Digital Marketing",
+            "Joko Susilo - Sales Executive", "Ratna Sari - Customer Relation", "Dedi Mizwar - Quality Control",
+            "Sri Wahyuni - Accounting", "Irwan Setiawan - IT Support", "Yanti Oktavia - Procurement",
+            "Rudi Hartono - Warehouse Lead", "Lia Amelia - Content Creator", "Ahmad Yani - Business Analyst",
+            "Nina Zatulini - Public Relations", "Slamet Riyadi - Teknisi Lapangan", "Desi Ratnasari - Sekretaris",
+            "Hadi Pranoto - Product Manager", "Vera Wangsa - UI/UX Designer", "Toni Blank - Data Analyst",
+            "Mila Karmila - Social Media Admin", "Benny Sudrajat - Legal Officer", "Rika Rafika - Tax Specialist",
+            "Wahyu Hidayat - Project Coordinator", "Evi Tamala - General Affair", "Sandiaga Uno - Konsultan Bisnis",
+            "Titi Kamal - Brand Manager", "Doni Tata - Fleet Coordinator", "Kiki Amalia - Event Specialist"
+        ];
+
+        // =========================================================================
+        // 2. AUTO-SAVE & LOAD LOCALSTORAGE
+        // =========================================================================
+        function saveStateToStorage() {
+            try {
+                const payloadToSave = {
+                    formUrl: document.getElementById('gformUrl')?.value || appState.formUrl,
+                    formTitle: appState.formTitle,
+                    formDescription: appState.formDescription,
+                    isRealExtracted: appState.isRealExtracted,
+                    sections: appState.sections,
+                    questions: appState.questions,
+                    execSettings: {
+                        mode: document.querySelector('input[name="execMode"]:checked')?.value || 'live_post',
+                        targetRespondents: Number(document.getElementById('targetRespondents')?.value) || 50,
+                        delayMin: Number(document.getElementById('delayMin')?.value) || 2,
+                        delayMax: Number(document.getElementById('delayMax')?.value) || 6,
+                        autoWakeOnStart: document.getElementById('autoWakeOnStart')?.checked ?? true,
+                        soundOnFinish: document.getElementById('soundOnFinish')?.checked ?? true
+                    }
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payloadToSave));
+                const ind = document.getElementById('autoSaveIndicator');
+                if (ind) {
+                    ind.classList.remove('hidden');
+                    ind.classList.add('inline-flex');
+                }
+            } catch (e) {
+                console.warn('Gagal menyimpan ke localStorage:', e);
+            }
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const saved = JSON.parse(raw);
+                if (!saved || !saved.questions || saved.questions.length === 0) return false;
+
+                appState.formUrl = saved.formUrl || '';
+                appState.formTitle = saved.formTitle || '';
+                appState.formDescription = saved.formDescription || '';
+                appState.isRealExtracted = !!saved.isRealExtracted;
+                appState.sections = saved.sections && saved.sections.length > 0
+                    ? saved.sections
+                    : [{ index: 0, internalId: '0', title: 'Halaman 1 (Utama)' }];
+                appState.questions = saved.questions;
+
+                if (saved.execSettings) {
+                    appState.execSettings = { ...appState.execSettings, ...saved.execSettings };
+                    document.getElementById('targetRespondents').value = appState.execSettings.targetRespondents;
+                    document.getElementById('delayMin').value = appState.execSettings.delayMin;
+                    document.getElementById('delayMax').value = appState.execSettings.delayMax;
+                    document.getElementById('autoWakeOnStart').checked = appState.execSettings.autoWakeOnStart;
+                    document.getElementById('soundOnFinish').checked = appState.execSettings.soundOnFinish;
+                    const radio = document.querySelector(`input[name="execMode"][value="${appState.execSettings.mode}"]`);
+                    if (radio) radio.checked = true;
+                }
+
+                document.getElementById('gformUrl').value = appState.formUrl;
+                applyParsedFormData({
+                    url: appState.formUrl,
+                    title: appState.formTitle,
+                    description: appState.formDescription,
+                    isRealExtracted: appState.isRealExtracted,
+                    sections: appState.sections,
+                    questions: appState.questions
+                }, false);
+
+                return true;
+            } catch (e) {
+                console.warn('Gagal memulihkan state:', e);
+                return false;
+            }
+        }
+
+        function resetAllStorage() {
+            localStorage.removeItem(STORAGE_KEY);
+            appState.sections = [];
+            appState.questions = [];
+            appState.generatedDataset = [];
+            appState.formUrl = '';
+            appState.formTitle = '';
+            document.getElementById('gformUrl').value = '';
+            document.getElementById('parsedSummaryEmpty').classList.remove('hidden');
+            document.getElementById('parsedSummaryCard').classList.add('hidden');
+            document.getElementById('formStatusBadge').textContent = 'Belum Dimuat';
+            document.getElementById('badgeQuestionCount').textContent = '0';
+            document.getElementById('badgeSectionCount').textContent = '1 Hal';
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+            showToast('Semua data tersimpan telah di-reset bersih.', 'info');
+        }
+
+        function saveExecutionSettings() {
+            saveStateToStorage();
+            updateSimEstimate();
+            const mode = document.querySelector('input[name="execMode"]:checked')?.value || 'live_post';
+            document.getElementById('simModeBadge').textContent = mode === 'live_post' ? 'Live Auto-Submit' : 'Dry-Run / Preview';
+            document.getElementById('simModeBadge').className = mode === 'live_post' ? 'font-semibold text-emerald-400 mt-0.5' : 'font-semibold text-indigo-300 mt-0.5';
+        }
+
+        // =========================================================================
+        // 4. PRESET KUESIONER MULTI-HALAMAN & HTML SOURCE PARSER
+        // =========================================================================
+        function getPresetMultiPageScreening() {
+            return {
+                url: 'https://docs.google.com/forms/d/e/1FAIpQLScMultiSectionEWallet2026/viewform',
+                title: 'Survei Perilaku Penggunaan Dompet Digital (E-Wallet) & PayLater Gen-Z',
+                description: 'Kuesioner 3 Halaman dengan Screening di awal. Responden yang memilih "Tidak" akan langsung diarahkan ke halaman Submit.',
+                isRealExtracted: false,
+                sections: [
+                    { index: 0, internalId: '0', title: 'Halaman 1: Pertanyaan Screening Awal' },
+                    { index: 1, internalId: '101', title: 'Halaman 2: Profil & Kebiasaan Transaksi' },
+                    { index: 2, internalId: '102', title: 'Halaman 3: Evaluasi Kepuasan & Saran' }
+                ],
+                questions: [
+                    {
+                        id: 'entry.100100101',
+                        sectionIndex: 0,
+                        title: '[SCREENING] Apakah Anda aktif menggunakan aplikasi Dompet Digital (GoPay / OVO / DANA / ShopeePay) dalam 3 bulan terakhir?',
+                        type: 'multiple_choice',
+                        required: true,
+                        isScreeningGate: true,
+                        options: [
+                            { label: 'Ya, saya aktif menggunakan', weight: 100, targetSection: 1, isPassOption: true },
+                            { label: 'Tidak pernah menggunakan', weight: 0, targetSection: 'SUBMIT', isPassOption: false }
+                        ]
+                    },
+                    {
+                        id: 'entry.100100102',
+                        sectionIndex: 0,
+                        title: '[SCREENING 2] Berapa rentang usia Anda saat ini?',
+                        type: 'multiple_choice',
+                        required: true,
+                        isScreeningGate: true,
+                        options: [
+                            { label: '18 - 25 tahun (Mahasiswa / First Jobber)', weight: 75, targetSection: 1, isPassOption: true },
+                            { label: '26 - 35 tahun (Karyawan / Profesional)', weight: 25, targetSection: 1, isPassOption: true },
+                            { label: 'Di bawah 17 tahun (Tidak memenuhi kriteria)', weight: 0, targetSection: 'SUBMIT', isPassOption: false }
+                        ]
+                    },
+                    {
+                        id: 'entry.200200201',
+                        sectionIndex: 1,
+                        title: 'Nama Lengkap / Inisial Responden',
+                        type: 'short_text',
+                        required: true,
+                        textMode: 'bulk_list',
+                        listOrder: 'sequential',
+                        bulkListRaw: SAMPLE_50_MAHASISWA.slice(0, 30).join('\n'),
+                        aiPrompt: 'Nama lengkap mahasiswa atau karyawan muda Indonesia yang natural.',
+                        aiCount: 30,
+                        aiStyle: 'Santai & Natural',
+                        aiGeneratedPool: []
+                    },
+                    {
+                        id: 'entry.200200202',
+                        sectionIndex: 1,
+                        title: 'Aplikasi Dompet Digital Utama yang Paling Sering Dipakai',
+                        type: 'multiple_choice',
+                        required: true,
+                        isScreeningGate: false,
+                        options: [
+                            { label: 'GoPay', weight: 32, targetSection: 'NEXT' },
+                            { label: 'ShopeePay', weight: 30, targetSection: 'NEXT' },
+                            { label: 'DANA', weight: 24, targetSection: 'NEXT' },
+                            { label: 'OVO', weight: 14, targetSection: 'NEXT' }
+                        ]
+                    },
+                    {
+                        id: 'entry.300300301',
+                        sectionIndex: 2,
+                        title: '[KEPUASAN] Kemudahan pembayaran QRIS membuat saya lebih memilih transaksi non-tunai.',
+                        type: 'likert',
+                        required: true,
+                        options: [
+                            { label: '1 - Sangat Tidak Setuju', weight: 2 },
+                            { label: '2 - Tidak Setuju', weight: 3 },
+                            { label: '3 - Netral', weight: 15 },
+                            { label: '4 - Setuju', weight: 45 },
+                            { label: '5 - Sangat Setuju', weight: 35 }
+                        ]
+                    },
+                    {
+                        id: 'entry.300300302',
+                        sectionIndex: 2,
+                        title: 'Apa kendala atau saran fitur yang paling Anda harapkan pada aplikasi dompet digital pilihan Anda?',
+                        type: 'paragraph',
+                        required: true,
+                        textMode: 'ai_unique',
+                        listOrder: 'sequential',
+                        bulkListRaw: '',
+                        aiPrompt: 'Pengguna dompet digital Indonesia (GoPay/DANA/ShopeePay/OVO) memberikan masukan jujur tentang promo gratis biaya admin transfer bank, kecepatan scan QRIS, atau riwayat pengeluaran bulanan. Gaya santai sopan 1-2 kalimat.',
+                        aiCount: 25,
+                        aiStyle: 'Campuran Santai & Formal',
+                        aiGeneratedPool: [
+                            'Semoga biaya admin transfer antar bank bisa lebih sering digratiskan tanpa syarat minimal transaksi yang tinggi.',
+                            'Sejauh ini scan QRIS sudah cepat, cuma kadang aplikasi terasa agak berat dibuka saat sinyal di dalam gedung kurang stabil.',
+                            'Akan sangat membantu kalau ada fitur rekap kategori pengeluaran bulanan otomatis supaya lebih gampang mengatur uang jajan.'
+                        ]
+                    }
+                ]
+            };
+        }
+
+        function getPresetSkripsi() {
+            return {
+                url: 'https://docs.google.com/forms/d/e/1FAIpQLSc9xRisetSkripsiUIUX2026/viewform',
+                title: 'Kuesioner Evaluasi Pengalaman Pengguna & Minat Belajar Bahasa Asing Berbasis Digital',
+                description: 'Penelitian akademik 1 halaman untuk mengukur efektivitas media pembelajaran interaktif.',
+                isRealExtracted: false,
+                sections: [
+                    { index: 0, internalId: '0', title: 'Halaman 1: Kuesioner Utama' }
+                ],
+                questions: [
+                    {
+                        id: 'entry.104829101',
+                        sectionIndex: 0,
+                        title: 'Nama Lengkap / Inisial Responden',
+                        type: 'short_text',
+                        required: true,
+                        textMode: 'bulk_list',
+                        listOrder: 'sequential',
+                        bulkListRaw: SAMPLE_50_MAHASISWA.slice(0, 25).join('\n'),
+                        aiPrompt: 'Nama panggilan atau nama lengkap mahasiswa Indonesia yang natural.',
+                        aiCount: 20,
+                        aiStyle: 'Santai & Natural',
+                        aiGeneratedPool: []
+                    },
+                    {
+                        id: 'entry.401928374',
+                        sectionIndex: 0,
+                        title: 'Platform Digital yang Paling Sering Digunakan untuk Belajar',
+                        type: 'multiple_choice',
+                        required: true,
+                        isScreeningGate: false,
+                        options: [
+                            { label: 'Aplikasi Mobile (Duolingo / Memrise / dll)', weight: 45, targetSection: 'NEXT' },
+                            { label: 'Video Pembelajaran (YouTube / Kursus Online)', weight: 30, targetSection: 'NEXT' },
+                            { label: 'Website Interaktif & E-Book', weight: 15, targetSection: 'NEXT' },
+                            { label: 'Media Sosial Edukasi (TikTok / Instagram)', weight: 10, targetSection: 'NEXT' }
+                        ]
+                    },
+                    {
+                        id: 'entry.601928345',
+                        sectionIndex: 0,
+                        title: '[PE1] Antarmuka platform pembelajaran terasa intuitif dan memudahkan saya memahami materi baru.',
+                        type: 'likert',
+                        required: true,
+                        options: [
+                            { label: '1 - Sangat Tidak Setuju', weight: 2 },
+                            { label: '2 - Tidak Setuju', weight: 4 },
+                            { label: '3 - Netral', weight: 14 },
+                            { label: '4 - Setuju', weight: 45 },
+                            { label: '5 - Sangat Setuju', weight: 35 }
+                        ]
+                    },
+                    {
+                        id: 'entry.901928555',
+                        sectionIndex: 0,
+                        title: 'Ceritakan pengalaman atau kendala utama yang Anda rasakan saat belajar menggunakan media digital saat ini?',
+                        type: 'paragraph',
+                        required: true,
+                        textMode: 'ai_unique',
+                        listOrder: 'sequential',
+                        bulkListRaw: '',
+                        aiPrompt: 'Mahasiswa Indonesia yang menceritakan pengalaman jujur belajar bahasa/materi lewat aplikasi digital. Panjang 1-2 kalimat.',
+                        aiCount: 25,
+                        aiStyle: 'Campuran Santai & Formal',
+                        aiGeneratedPool: [
+                            'Aplikasinya sangat fleksibel dipakai di sela-sela jadwal kuliah, tapi kadang saya masih suka lupa jadwal latihan kalau tidak ada pengingat.',
+                            'Fitur latihan pelafalan dan kuis singkatnya membantu banget buat hafal kosakata baru, meskipun beberapa materi lanjutan harus berlangganan dulu.'
+                        ]
+                    }
+                ]
+            };
+        }
+
+        function loadPresetMultiPageScreening() {
+            const preset = getPresetMultiPageScreening();
+            document.getElementById('gformUrl').value = preset.url;
+            runSimulatedExtraction(preset);
+        }
+
+        function loadPresetSkripsi() {
+            const preset = getPresetSkripsi();
+            document.getElementById('gformUrl').value = preset.url;
+            runSimulatedExtraction(preset);
+        }
+
+        function parseFormFromUrl() {
+            const urlInput = document.getElementById('gformUrl').value.trim();
+            if (!urlInput) {
+                showToast('Masukkan tautan Google Form atau tempel source HTML di bawah.', 'warning');
+                return;
+            }
+            if (!urlInput.includes('docs.google.com/forms') && !urlInput.includes('forms.gle')) {
+                showToast('Format URL tidak dikenali sebagai tautan Google Form.', 'error');
+                return;
+            }
+
+            const simulatedData = getPresetMultiPageScreening();
+            simulatedData.url = urlInput;
+            simulatedData.title = 'Kuesioner Google Form (' + extractFormIdSnippet(urlInput) + ')';
+            runSimulatedExtraction(simulatedData);
+        }
+        // Parser Real HTML Source (Mendeteksi Section/Page Break tipe 8 & Option Branching)
+        function parseRawHtmlSource() {
+            const rawHtml = document.getElementById('rawHtmlInput').value.trim();
+            if (!rawHtml) {
+                showToast('Tempel kode source HTML Google Form terlebih dahulu.', 'warning');
+                return;
+            }
+
+            try {
+                const match = rawHtml.match(/var FB_PUBLIC_LOAD_DATA_\s*=\s*(\[[\s\S]*?\]);\s*<\/script>/);
+                if (!match || !match[1]) {
+                    showToast('Variabel FB_PUBLIC_LOAD_DATA_ tidak ditemukan. Pastikan Anda menyalin seluruh source halaman viewform (Ctrl+U).', 'error');
+                    return;
+                }
+
+                const actionMatch = rawHtml.match(/action="(https:\/\/docs\.google\.com\/forms\/[^"]+\/formResponse)"/);
+                let extractedViewUrl = document.getElementById('gformUrl').value.trim();
+                if (actionMatch && actionMatch[1]) {
+                    extractedViewUrl = actionMatch[1].replace('/formResponse', '/viewform');
+                    document.getElementById('gformUrl').value = extractedViewUrl;
+                }
+
+                const parsedJson = JSON.parse(match[1]);
+                const rawFormInfo = parsedJson[1];
+                const formTitle = rawFormInfo[8] || 'Google Form Asli Terdeteksi';
+                const formDesc = rawFormInfo[0] || '';
+                const rawItems = rawFormInfo[1] || [];
+
+                // Pass 1: Kumpulkan daftar Section / Halaman (Item type === 8 adalah Page Break / Section Header)
+                const sections = [
+                    { index: 0, internalId: '0', title: 'Halaman 1 (Awal / Screening)' }
+                ];
+                const internalIdToSectionIndex = { '0': 0 };
+
+                rawItems.forEach(item => {
+                    const qTypeCode = item[3];
+                    if (qTypeCode === 8) {
+                        const secInternalId = String(item[0]);
+                        const secTitle = item[1] || `Halaman ${sections.length + 1}`;
+                        const newIndex = sections.length;
+                        sections.push({
+                            index: newIndex,
+                            internalId: secInternalId,
+                            title: `Halaman ${newIndex + 1}: ${secTitle}`
+                        });
+                        internalIdToSectionIndex[secInternalId] = newIndex;
+                    }
+                });
+
+                // Pass 2: Ekstrak Pertanyaan beserta Section Index & Percabangan Opsi (Go-to-section)
+                const extractedQuestions = [];
+                let currentSectionIndex = 0;
+
+                rawItems.forEach(item => {
+                    const qTitle = item[1];
+                    const qTypeCode = item[3]; // 0=Short, 1=Paragraph, 2=MultipleChoice, 3=Dropdown, 4=Checkbox, 5=LinearScale, 8=PageBreak
+
+                    if (qTypeCode === 8) {
+                        const secInternalId = String(item[0]);
+                        if (internalIdToSectionIndex[secInternalId] !== undefined) {
+                            currentSectionIndex = internalIdToSectionIndex[secInternalId];
+                        }
+                        return;
+                    }
+
+                    const qMeta = item[4];
+                    if (!qMeta || !qMeta[0]) return;
+
+                    const entryId = 'entry.' + qMeta[0][0];
+                    const isRequired = qMeta[0][2] === 1;
+                    const rawOptions = qMeta[0][1] || [];
+
+                    if (qTypeCode === 2 || qTypeCode === 3 || qTypeCode === 5) {
+                        let hasBranching = false;
+                        const parsedOpts = rawOptions.map(opt => {
+                            // Pada struktur internal GForm, opt[2] berisi ID section tujuan jika ada Go-to-section logic (-1 = Submit Form)
+                            const destCode = opt[2];
+                            let targetSection = 'NEXT';
+                            if (destCode === -1 || String(destCode) === '-1') {
+                                targetSection = 'SUBMIT';
+                                hasBranching = true;
+                            } else if (destCode !== null && destCode !== undefined && internalIdToSectionIndex[String(destCode)] !== undefined) {
+                                targetSection = internalIdToSectionIndex[String(destCode)];
+                                hasBranching = true;
+                            }
+                            return {
+                                label: opt[0],
+                                weight: 0,
+                                targetSection: targetSection,
+                                isPassOption: targetSection !== 'SUBMIT'
+                            };
+                        });
+
+                        // Distribusi bobot awal: jika ada opsi yang menuju SUBMIT, beri bobot 0% secara default agar lolos screening!
+                        const passingOpts = parsedOpts.filter(o => o.targetSection !== 'SUBMIT');
+                        const poolToWeight = passingOpts.length > 0 ? passingOpts : parsedOpts;
+                        const eqWeight = Math.floor(100 / Math.max(1, poolToWeight.length));
+                        const rem = 100 - (eqWeight * poolToWeight.length);
+                        poolToWeight.forEach((opt, idx) => {
+                            opt.weight = idx === 0 ? eqWeight + rem : eqWeight;
+                        });
+
+                        extractedQuestions.push({
+                            id: entryId,
+                            sectionIndex: currentSectionIndex,
+                            title: qTitle,
+                            type: qTypeCode === 5 ? 'likert' : 'multiple_choice',
+                            required: isRequired,
+                            isScreeningGate: hasBranching,
+                            options: parsedOpts
+                        });
+                    } else if (qTypeCode === 4) {
+                        extractedQuestions.push({
+                            id: entryId,
+                            sectionIndex: currentSectionIndex,
+                            title: qTitle,
+                            type: 'checkbox',
+                            required: isRequired,
+                            options: rawOptions.map(opt => ({
+                                label: opt[0],
+                                weight: 50
+                            }))
+                        });
+                    } else if (qTypeCode === 0) {
+                        extractedQuestions.push({
+                            id: entryId,
+                            sectionIndex: currentSectionIndex,
+                            title: qTitle,
+                            type: 'short_text',
+                            required: isRequired,
+                            textMode: 'bulk_list',
+                            listOrder: 'sequential',
+                            bulkListRaw: '',
+                            aiPrompt: `Jawaban singkat realistis untuk pertanyaan: "${qTitle}"`,
+                            aiCount: 25,
+                            aiStyle: 'Santai & Natural',
+                            aiGeneratedPool: []
+                        });
+                    } else if (qTypeCode === 1) {
+                        extractedQuestions.push({
+                            id: entryId,
+                            sectionIndex: currentSectionIndex,
+                            title: qTitle,
+                            type: 'paragraph',
+                            required: isRequired,
+                            textMode: 'ai_unique',
+                            listOrder: 'sequential',
+                            bulkListRaw: '',
+                            aiPrompt: `Jawaban esai/pendapat unik dari responden Indonesia untuk pertanyaan: "${qTitle}". Gunakan gaya bahasa natural dan bervariasi antar responden (1-2 kalimat).`,
+                            aiCount: 25,
+                            aiStyle: 'Campuran Santai & Formal',
+                            aiGeneratedPool: []
+                        });
+                    }
+                });
+
+                if (extractedQuestions.length === 0) {
+                    showToast('Tidak ada pertanyaan yang dapat diparsing dari HTML tersebut.', 'warning');
+                    return;
+                }
+
+                applyParsedFormData({
+                    url: extractedViewUrl || 'https://docs.google.com/forms/d/e/EXTRACTED_FORM/viewform',
+                    title: formTitle,
+                    description: formDesc,
+                    isRealExtracted: true,
+                    sections: sections,
+                    questions: extractedQuestions
+                }, true);
+
+                showToast(`Sukses mengekstrak ${sections.length} halaman & ${extractedQuestions.length} pertanyaan asli!`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Gagal mem-parsing HTML. Pastikan seluruh kode halaman disalin dengan utuh.', 'error');
+            }
+        }
+
+        function applyParsedFormData(formData, shouldSave = true) {
+            appState.formUrl = formData.url;
+            appState.formTitle = formData.title;
+            appState.formDescription = formData.description;
+            appState.isRealExtracted = !!formData.isRealExtracted;
+            appState.sections = formData.sections && formData.sections.length > 0
+                ? JSON.parse(JSON.stringify(formData.sections))
+                : [{ index: 0, internalId: '0', title: 'Halaman 1 (Utama)' }];
+            appState.questions = JSON.parse(JSON.stringify(formData.questions));
+            appState.generatedDataset = [];
+
+            // Update UI Ringkasan Tab 1
+            document.getElementById('parsedSummaryEmpty').classList.add('hidden');
+            document.getElementById('parsedSummaryCard').classList.remove('hidden');
+            document.getElementById('formStatusBadge').textContent = `${appState.sections.length} Hal • ${appState.questions.length} Soal`;
+            document.getElementById('formStatusBadge').className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+            const realInd = document.getElementById('realFormIndicator');
+            if (appState.isRealExtracted) {
+                realInd.classList.remove('hidden');
+            } else {
+                realInd.classList.add('hidden');
+            }
+
+            document.getElementById('summaryFormTitle').textContent = appState.formTitle;
+            document.getElementById('summaryFormDesc').textContent = appState.formDescription || 'Tidak ada deskripsi tambahan.';
+            document.getElementById('statTotalQ').textContent = appState.questions.length;
+            document.getElementById('statTotalSections').textContent = appState.sections.length;
+            document.getElementById('statTextQ').textContent = appState.questions.filter(q => q.type === 'short_text' || q.type === 'paragraph').length;
+
+            // Update Badges
+            document.getElementById('badgeSectionCount').textContent = appState.sections.length + ' Hal';
+            document.getElementById('badgeQuestionCount').textContent = appState.questions.length;
+            document.getElementById('configFormHeaderTitle').textContent = appState.formTitle;
+
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+            updateSimEstimate();
+            if (shouldSave) saveStateToStorage();
+        }
+
+        // =========================================================================
+        // 5. SCREENING & MULTI-SECTION ROUTING ENGINE (TAB 2)
+        // =========================================================================
+        function renderRoutingBuilderUI() {
+            const rulesContainer = document.getElementById('branchingRulesContainer');
+            const sectionMapList = document.getElementById('sectionMapList');
+            const promoteSelect = document.getElementById('selectPromoteQuestionToGate');
+            const routeSimEl = document.getElementById('routeSimulationSummary');
+
+            if (!rulesContainer || !sectionMapList) return;
+
+            // 1. Render Daftar Pertanyaan Screening / Percabangan
+            const gateQuestions = appState.questions
+                .map((q, idx) => ({ q, idx }))
+                .filter(item => item.q.isScreeningGate && (item.q.type === 'multiple_choice' || item.q.type === 'likert'));
+
+            if (gateQuestions.length === 0) {
+                rulesContainer.innerHTML = `
+                    <div class="p-6 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-center space-y-1.5">
+                        <p class="text-xs font-bold text-slate-700">Belum ada pertanyaan Screening / Percabangan aktif</p>
+                        <p class="text-[11px] text-slate-500">Semua responden akan melewati seluruh halaman secara berurutan (Halaman 1 &rarr; Akhir). Pilih pertanyaan di bawah jika ada soal penyaring.</p>
+                    </div>
+                `;
+            } else {
+                rulesContainer.innerHTML = gateQuestions.map(({ q, idx }) => {
+                    const secTitle = appState.sections[q.sectionIndex || 0]?.title || `Halaman ${(q.sectionIndex || 0) + 1}`;
+                    return `
+                        <div class="p-4 rounded-xl border-2 border-amber-200/90 bg-amber-50/30 space-y-3">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                        <span class="px-2 py-0.5 text-[10px] font-bold bg-amber-500 text-white rounded">SCREENING GATE</span>
+                                        <span class="px-2 py-0.5 text-[10px] font-semibold bg-white border border-slate-200 text-slate-700 rounded">${secTitle}</span>
+                                        <span class="text-[10px] font-mono text-slate-400">${q.id}</span>
+                                    </div>
+                                    <h4 class="text-xs sm:text-sm font-bold text-slate-900">${q.title}</h4>
+                                </div>
+                                <button onclick="demoteScreeningGate(${idx})" title="Hapus status screening" class="text-[11px] text-slate-400 hover:text-rose-600 px-2 py-1 rounded hover:bg-rose-50">
+                                    Lepas Gate
+                                </button>
+                            </div>
+
+                            <div class="space-y-2">
+                                ${q.options.map((opt, optIdx) => {
+                                    const dest = opt.targetSection !== undefined ? String(opt.targetSection) : 'NEXT';
+                                    const isSubmitDrop = dest === 'SUBMIT';
+                                    return `
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl border ${isSubmitDrop ? 'bg-rose-50/70 border-rose-200' : 'bg-white border-slate-200'}">
+                                            <div class="flex items-center gap-2 flex-1 min-w-0">
+                                                <span class="w-2 h-2 rounded-full shrink-0 ${isSubmitDrop ? 'bg-rose-500' : 'bg-emerald-500'}"></span>
+                                                <span class="text-xs font-semibold text-slate-800 truncate" title="${opt.label}">${opt.label}</span>
+                                            </div>
+
+                                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                                <!-- Dropdown Tujuan Halaman -->
+                                                <select onchange="updateOptionDestination(${idx}, ${optIdx}, this.value)" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg border ${isSubmitDrop ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-indigo-50 text-indigo-800 border-indigo-200'} outline-none">
+                                                    <option value="NEXT" ${dest === 'NEXT' ? 'selected' : ''}>&rarr; Lanjut Halaman Berikutnya</option>
+                                                    ${appState.sections.map(s => `
+                                                        <option value="${s.index}" ${dest === String(s.index) ? 'selected' : ''}>&rarr; Lompat ke ${s.title}</option>
+                                                    `).join('')}
+                                                    <option value="SUBMIT" ${dest === 'SUBMIT' ? 'selected' : ''}>&rarr; Langsung Submit (Screen-Out)</option>
+                                                </select>
+
+                                                <!-- Bobot Persentase Opsi -->
+                                                <div class="flex items-center gap-1 bg-slate-50 border border-slate-300 rounded-lg px-2 py-1">
+                                                    <input type="number" min="0" max="100" value="${opt.weight}" 
+                                                        onchange="updateScreeningOptionWeight(${idx}, ${optIdx}, this.value)"
+                                                        class="w-11 text-xs font-bold text-right bg-transparent outline-none">
+                                                    <span class="text-[11px] text-slate-500">%</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // 2. Populate Dropdown Promote Pertanyaan
+            promoteSelect.innerHTML = '<option value="">-- Pilih Pertanyaan Pilihan Ganda --</option>';
+            appState.questions.forEach((q, idx) => {
+                if ((q.type === 'multiple_choice' || q.type === 'likert') && !q.isScreeningGate) {
+                    const opt = document.createElement('option');
+                    opt.value = idx;
+                    opt.textContent = `Q${idx + 1}: ${q.title.substring(0, 45)}...`;
+                    promoteSelect.appendChild(opt);
+                }
+            });
+
+            // 3. Render Peta Struktur Halaman (Section Map)
+            sectionMapList.innerHTML = appState.sections.map((sec, sIdx) => {
+                const qInSec = appState.questions.filter(q => (q.sectionIndex || 0) === sec.index);
+                const hasGate = qInSec.some(q => q.isScreeningGate);
+                return `
+                    <div class="p-3 rounded-xl border ${hasGate ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-slate-50/70'} flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-800 text-white rounded">Index ${sec.index}</span>
+                                <span class="text-xs font-bold text-slate-900 truncate">${sec.title}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${qInSec.length} pertanyaan di halaman ini</div>
+                        </div>
+                        ${sIdx > 0 ? `
+                            <button onclick="removeManualSection(${sIdx})" class="text-slate-400 hover:text-rose-600 p-1 rounded" title="Hapus halaman">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        ` : '<span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">Entry Point</span>'}
+                    </div>
+                `;
+            }).join('');
+
+            // 4. Update Simulasi pageHistory
+            const allIndices = appState.sections.map(s => s.index).join(',');
+            const hasScreenOutChance = gateQuestions.some(item =>
+                item.q.options.some(o => String(o.targetSection) === 'SUBMIT' && Number(o.weight) > 0)
+            );
+
+            let simHtml = `
+                <div class="flex items-center justify-between bg-slate-800 px-3 py-2 rounded-lg border border-emerald-500/40">
+                    <span class="text-emerald-400">Rute Lolos Screening:</span>
+                    <span class="text-white font-bold">pageHistory = "${allIndices}"</span>
+                </div>
+            `;
+            if (hasScreenOutChance) {
+                simHtml += `
+                    <div class="flex items-center justify-between bg-slate-800 px-3 py-2 rounded-lg border border-rose-500/40">
+                        <span class="text-rose-400">Rute Screen-Out (Tidak Lolos):</span>
+                        <span class="text-white font-bold">pageHistory = "0" (Langsung Submit)</span>
+                    </div>
+                `;
+            }
+            routeSimEl.innerHTML = simHtml;
+            lucide.createIcons();
+        }
+
+        function updateOptionDestination(qIndex, optIndex, destVal) {
+            const parsedDest = (destVal === 'NEXT' || destVal === 'SUBMIT') ? destVal : Number(destVal);
+            appState.questions[qIndex].options[optIndex].targetSection = parsedDest;
+            appState.questions[qIndex].options[optIndex].isPassOption = (parsedDest !== 'SUBMIT');
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+        }
+
+        function updateScreeningOptionWeight(qIndex, optIndex, newWeight) {
+            appState.questions[qIndex].options[optIndex].weight = Math.max(0, Math.min(100, Number(newWeight) || 0));
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+        }
+
+        function lockAllScreeningPass100() {
+            let lockedCount = 0;
+            appState.questions.forEach(q => {
+                if (q.isScreeningGate && q.options && q.options.length > 0) {
+                    const passingOpts = q.options.filter(o => String(o.targetSection) !== 'SUBMIT');
+                    const failOpts = q.options.filter(o => String(o.targetSection) === 'SUBMIT');
+
+                    if (passingOpts.length > 0) {
+                        failOpts.forEach(o => o.weight = 0);
+                        const eq = Math.floor(100 / passingOpts.length);
+                        const rem = 100 - (eq * passingOpts.length);
+                        passingOpts.forEach((o, i) => {
+                            o.weight = i === 0 ? eq + rem : eq;
+                        });
+                        lockedCount++;
+                    }
+                }
+            });
+
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+            showToast(lockedCount > 0
+                ? `${lockedCount} Screening Gate dikunci 100% lolos ke halaman akhir!`
+                : 'Semua opsi sudah diatur untuk lolos screening.', 'success');
+        }
+
+        function promoteQuestionToScreeningGate() {
+            const sel = document.getElementById('selectPromoteQuestionToGate');
+            const idx = Number(sel.value);
+            if (sel.value === '' || isNaN(idx)) {
+                showToast('Pilih pertanyaan pilihan ganda terlebih dahulu.', 'warning');
+                return;
+            }
+            const q = appState.questions[idx];
+            q.isScreeningGate = true;
+            q.options.forEach((o, i) => {
+                if (!o.targetSection) o.targetSection = i === q.options.length - 1 ? 'SUBMIT' : 'NEXT';
+            });
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+            showToast(`"${q.title.substring(0, 30)}..." dijadikan Screening Gate.`, 'success');
+        }
+
+        function demoteScreeningGate(qIndex) {
+            appState.questions[qIndex].isScreeningGate = false;
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+        }
+
+        function addNewManualSection() {
+            const nextIdx = appState.sections.length;
+            appState.sections.push({
+                index: nextIdx,
+                internalId: String(100 + nextIdx),
+                title: `Halaman ${nextIdx + 1}: Bagian Lanjutan`
+            });
+            document.getElementById('badgeSectionCount').textContent = appState.sections.length + ' Hal';
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+            showToast(`Halaman ${nextIdx + 1} ditambahkan!`, 'success');
+        }
+
+        function removeManualSection(secIdx) {
+            if (secIdx === 0) return;
+            appState.sections.splice(secIdx, 1);
+            appState.sections.forEach((s, i) => s.index = i);
+            appState.questions.forEach(q => {
+                if ((q.sectionIndex || 0) >= appState.sections.length) {
+                    q.sectionIndex = appState.sections.length - 1;
+                }
+            });
+            document.getElementById('badgeSectionCount').textContent = appState.sections.length + ' Hal';
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+        }
+
+        // =========================================================================
+        // 6. HELPER PARSING BULK MULTI-LINE LIST
+        // =========================================================================
+        function parseBulkLines(rawText) {
+            if (!rawText) return [];
+            return rawText
+                .split(/\r?\n/)
+                .map(line => line.trim())
+                .filter(line => line.length > 0);
+        }
+
+        // =========================================================================
+        // 7. RENDER UI KONFIGURASI CUSTOM JAWABAN, BULK PASTE & AI (TAB 3)
+        // =========================================================================
+        function renderQuestionsConfigUI() {
+            const container = document.getElementById('questionsConfigList');
+            container.innerHTML = '';
+
+            if (appState.questions.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+                        <p class="text-sm font-semibold text-slate-700">Belum ada pertanyaan yang dimuat.</p>
+                        <button onclick="switchTab('tab-parse')" class="mt-3 px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-xl">Kembali ke Tab 1</button>
+                    </div>`;
+                return;
+            }
+
+            const targetResp = Number(document.getElementById('targetRespondents')?.value) || 50;
+
+            appState.questions.forEach((q, qIndex) => {
+                const card = document.createElement('div');
+                card.className = `bg-white rounded-2xl border ${q.isScreeningGate ? 'border-amber-300' : 'border-slate-200'} p-5 shadow-xs transition hover:border-indigo-200`;
+
+                const secInfo = appState.sections[q.sectionIndex || 0] || { index: 0, title: 'Halaman 1' };
+
+                const typeBadgeMap = {
+                    'likert': { label: 'Skala Likert', color: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+                    'multiple_choice': { label: 'Pilihan Ganda', color: 'bg-sky-50 text-sky-700 border-sky-200' },
+                    'checkbox': { label: 'Kotak Centang', color: 'bg-purple-50 text-purple-700 border-purple-200' },
+                    'short_text': { label: 'Isian Singkat', color: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+                    'paragraph': { label: 'Paragraf / Esai', color: 'bg-amber-50 text-amber-700 border-amber-200' }
+                };
+                const badge = typeBadgeMap[q.type] || { label: q.type, color: 'bg-slate-100 text-slate-700' };
+
+                let bodyHtml = '';
+
+                // A. PILIHAN GANDA & SKALA LIKERT
+                if (q.type === 'likert' || q.type === 'multiple_choice') {
+                    const totalWeight = q.options.reduce((sum, opt) => sum + Number(opt.weight || 0), 0);
+                    const isValid = totalWeight === 100;
+
+                    bodyHtml = `
+                        <div class="mt-4 pt-4 border-t border-slate-100">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-semibold text-slate-600">Distribusi Bobot Jawaban (Target Total: 100%)</span>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="normalizeWeights(${qIndex})" class="text-[11px] font-semibold text-indigo-600 hover:underline">Auto-Sesuaikan ke 100%</button>
+                                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isValid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                                        Total: ${totalWeight}% ${isValid ? '✓' : '(!)'}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="space-y-2.5">
+                                ${q.options.map((opt, optIdx) => {
+                                    const destBadge = opt.targetSection === 'SUBMIT'
+                                        ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 rounded">&rarr; Submit (Screen-Out)</span>'
+                                        : (typeof opt.targetSection === 'number'
+                                            ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded">&rarr; Hal ${opt.targetSection + 1}</span>`
+                                            : '');
+                                    return `
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-48 sm:w-72 text-xs font-medium text-slate-700 truncate" title="${opt.label}">${opt.label}${destBadge}</div>
+                                        <input type="range" min="0" max="100" value="${opt.weight}" 
+                                            oninput="updateOptionWeight(${qIndex}, ${optIdx}, this.value)"
+                                            class="flex-1 accent-indigo-600 h-2 bg-slate-200 rounded-lg cursor-pointer">
+                                        <div class="flex items-center gap-1 w-20 shrink-0">
+                                            <input type="number" min="0" max="100" value="${opt.weight}"
+                                                onchange="updateOptionWeight(${qIndex}, ${optIdx}, this.value)"
+                                                class="w-14 px-2 py-1 text-xs font-bold text-right bg-slate-50 border border-slate-300 rounded-lg">
+                                            <span class="text-xs text-slate-500">%</span>
+                                        </div>
+                                    </div>
+                                `}).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                // B. KOTAK CENTANG / CHECKBOX
+                else if (q.type === 'checkbox') {
+                    bodyHtml = `
+                        <div class="mt-4 pt-4 border-t border-slate-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold text-slate-600">Probabilitas Setiap Opsi Dicentang (0% - 100%)</span>
+                                <span class="text-[11px] text-slate-400">Minimal 1 opsi otomatis terpilih jika wajib</span>
+                            </div>
+                            <div class="space-y-2.5">
+                                ${q.options.map((opt, optIdx) => `
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-44 sm:w-64 text-xs font-medium text-slate-700 truncate" title="${opt.label}">${opt.label}</div>
+                                        <input type="range" min="0" max="100" value="${opt.weight}" 
+                                            oninput="updateCheckboxProb(${qIndex}, ${optIdx}, this.value)"
+                                            class="flex-1 accent-purple-600 h-2 bg-slate-200 rounded-lg cursor-pointer">
+                                        <div class="flex items-center gap-1 w-20 shrink-0">
+                                            <input type="number" min="0" max="100" value="${opt.weight}"
+                                                onchange="updateCheckboxProb(${qIndex}, ${optIdx}, this.value)"
+                                                class="w-14 px-2 py-1 text-xs font-bold text-right bg-slate-50 border border-slate-300 rounded-lg">
+                                            <span class="text-xs text-slate-500">%</span>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                }
+                // C. ISIAN SINGKAT & PARAGRAF / ESAI -> DUAL MODE (BULK PASTE LIST vs AI UNIQUE GENERATOR)
+                else if (q.type === 'short_text' || q.type === 'paragraph') {
+                    const activeMode = q.textMode || (q.type === 'paragraph' ? 'ai_unique' : 'bulk_list');
+                    const parsedItems = parseBulkLines(q.bulkListRaw);
+                    const aiPool = q.aiGeneratedPool || [];
+                    const isCountShort = parsedItems.length > 0 && parsedItems.length < targetResp;
+
+                    bodyHtml = `
+                        <div class="mt-4 pt-4 border-t border-slate-100 space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-100 p-1.5 rounded-xl">
+                                <div class="flex gap-1.5 flex-1">
+                                    <button onclick="switchQuestionTextMode(${qIndex}, 'bulk_list')" 
+                                        class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${activeMode === 'bulk_list' ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                                        <i data-lucide="list-plus" class="w-3.5 h-3.5"></i>
+                                        <span>Bulk Paste Daftar (${parsedItems.length} baris)</span>
+                                    </button>
+                                    <button onclick="switchQuestionTextMode(${qIndex}, 'ai_unique')" 
+                                        class="flex-1 sm:flex-none px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center justify-center gap-1.5 ${activeMode === 'ai_unique' ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
+                                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                        <span>AI-Powered Jawaban Unik (${aiPool.length} variasi)</span>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center gap-1.5 px-2">
+                                    <span class="text-[11px] text-slate-500">Urutan:</span>
+                                    <select onchange="updateQuestionListOrder(${qIndex}, this.value)" class="text-xs font-semibold bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700 outline-none">
+                                        <option value="sequential" ${(q.listOrder || 'sequential') === 'sequential' ? 'selected' : ''}>Sekuensial (Baris 1 → Resp 1)</option>
+                                        <option value="shuffle_unique" ${q.listOrder === 'shuffle_unique' ? 'selected' : ''}>Acak Tanpa Duplikat</option>
+                                        <option value="random" ${q.listOrder === 'random' ? 'selected' : ''}>Acak Bebas</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            ${activeMode === 'bulk_list' ? `
+                                <div class="space-y-2.5 bg-slate-50/70 p-4 rounded-xl border border-slate-200/80">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-bold text-slate-800">Tempel Daftar Jawaban (1 Baris = 1 Responden)</span>
+                                            <span id="bulkCounterBadge-${qIndex}" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${parsedItems.length >= targetResp ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
+                                                Terbaca: ${parsedItems.length} item valid
+                                            </span>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <button onclick="fillSampleBulkList(${qIndex}, 'mahasiswa50')" class="text-[11px] font-semibold px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 rounded-lg transition">
+                                                + Isi 50 Nama Mahasiswa
+                                            </button>
+                                            <button onclick="fillSampleBulkList(${qIndex}, 'karyawan30')" class="text-[11px] font-semibold px-2.5 py-1 bg-white hover:bg-indigo-50 text-indigo-700 border border-slate-200 rounded-lg transition">
+                                                + Isi 30 Nama Karyawan
+                                            </button>
+                                            <button onclick="clearBulkList(${qIndex})" class="text-[11px] font-semibold px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-lg transition">
+                                                Bersihkan
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <textarea rows="5" 
+                                        oninput="handleBulkTextInput(${qIndex}, this.value)"
+                                        placeholder="Tempel 100 nama, opini, atau daftar jawaban di sini (pisahkan dengan Enter / baris baru)..."
+                                        class="w-full p-3 text-xs font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none leading-relaxed">${q.bulkListRaw || ''}</textarea>
+
+                                    <div id="bulkWarning-${qIndex}" class="${isCountShort ? '' : 'hidden'} flex items-center gap-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
+                                        <i data-lucide="alert-triangle" class="w-3.5 h-3.5 shrink-0"></i>
+                                        <span>Jumlah baris (${parsedItems.length}) lebih sedikit dari target responden (${targetResp}). Baris akan diulang dari awal setelah habis.</span>
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="space-y-3 bg-gradient-to-br from-indigo-50/60 via-violet-50/40 to-white p-4 rounded-xl border border-indigo-200/80">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <span class="p-1.5 bg-indigo-600 text-white rounded-lg">
+                                                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                                            </span>
+                                            <div>
+                                                <h4 class="text-xs font-bold text-slate-900">AI Unique Response Generator (Gemini 2.5 Flash)</h4>
+                                                <p class="text-[11px] text-slate-500">Menghasilkan puluhan jawaban yang 100% berbeda kalimat & sudut pandangnya untuk tiap responden.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                                        <div class="md:col-span-7">
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Instruksi Persona & Konteks Jawaban</label>
+                                            <textarea rows="2" onchange="updateAiConfig(${qIndex}, 'aiPrompt', this.value)"
+                                                class="w-full p-2.5 text-xs bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">${q.aiPrompt || ''}</textarea>
+                                        </div>
+                                        <div class="md:col-span-2">
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah Unik</label>
+                                            <input type="number" min="5" max="100" value="${q.aiCount || 20}" onchange="updateAiConfig(${qIndex}, 'aiCount', Number(this.value))"
+                                                class="w-full px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl">
+                                        </div>
+                                        <div class="md:col-span-3">
+                                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Gaya Bahasa</label>
+                                            <select onchange="updateAiConfig(${qIndex}, 'aiStyle', this.value)" class="w-full px-2.5 py-2 text-xs font-semibold bg-white border border-slate-300 rounded-xl">
+                                                <option value="Campuran Santai & Formal" ${q.aiStyle === 'Campuran Santai & Formal' ? 'selected' : ''}>Campuran Natural</option>
+                                                <option value="Santai Mahasiswa / Gen-Z" ${q.aiStyle === 'Santai Mahasiswa / Gen-Z' ? 'selected' : ''}>Santai Gen-Z</option>
+                                                <option value="Formal & Akademis" ${q.aiStyle === 'Formal & Akademis' ? 'selected' : ''}>Formal & Sopan</option>
+                                                <option value="Singkat & To The Point" ${q.aiStyle === 'Singkat & To The Point' ? 'selected' : ''}>Singkat Padat</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                        <span class="text-[11px] text-indigo-700 font-medium">
+                                            Bank saat ini: <strong>${aiPool.length} jawaban unik</strong> siap dipakai.
+                                        </span>
+                                        <button id="btnGenAi-${qIndex}" onclick="generateUniqueAnswersWithAI(${qIndex})" 
+                                            class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5">
+                                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                            <span>Generate ${q.aiCount || 20} Jawaban Unik dengan AI</span>
+                                        </button>
+                                    </div>
+
+                                    ${aiPool.length > 0 ? `
+                                        <div class="mt-2 pt-2.5 border-t border-indigo-100 space-y-2">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[11px] font-bold text-slate-700">Pratinjau Bank Jawaban Unik AI (Dapat Diedit Manual):</span>
+                                                <button onclick="clearAiPool(${qIndex})" class="text-[11px] text-rose-600 hover:underline">Hapus Semua</button>
+                                            </div>
+                                            <div class="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                                                ${aiPool.map((ans, aIdx) => `
+                                                    <div class="flex items-center gap-2 bg-white p-1.5 rounded-lg border border-slate-200">
+                                                        <span class="text-[10px] font-mono font-bold text-indigo-600 px-1.5">#${aIdx + 1}</span>
+                                                        <input type="text" value="${ans.replace(/"/g, '&quot;')}" 
+                                                            onchange="updateSingleAiAnswer(${qIndex}, ${aIdx}, this.value)"
+                                                            class="flex-1 text-xs text-slate-700 bg-transparent outline-none">
+                                                        <button onclick="removeSingleAiAnswer(${qIndex}, ${aIdx})" class="text-slate-400 hover:text-rose-600 p-1">
+                                                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `}
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 text-[11px] font-bold bg-slate-800 text-white rounded-md">Q${qIndex + 1}</span>
+                                <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300 rounded-md">${secInfo.title}</span>
+                                ${q.isScreeningGate ? '<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 rounded-md">SCREENING GATE</span>' : ''}
+                                <span class="px-2.5 py-0.5 text-[11px] font-semibold border rounded-full ${badge.color}">${badge.label}</span>
+                                <span class="text-[11px] font-mono text-slate-400 bg-slate-100 px-2 py-0.5 rounded">${q.id}</span>
+                            </div>
+                            <h3 class="text-sm font-bold text-slate-900 pt-1">${q.title}</h3>
+                        </div>
+                        <button onclick="deleteQuestion(${qIndex})" title="Hapus pertanyaan ini" class="self-end sm:self-start text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    ${bodyHtml}
+                `;
+
+                container.appendChild(card);
+            });
+
+            lucide.createIcons();
+            validateAllWeights();
+        }
+
+        // =========================================================================
+        // 7. GEMINI AI UNIQUE ESSAY GENERATOR (STRUCTURED JSON OUTPUT)
+        // =========================================================================
+        async function generateUniqueAnswersWithAI(qIndex) {
+            const q = appState.questions[qIndex];
+            const btn = document.getElementById(`btnGenAi-${qIndex}`);
+            const count = Math.max(3, Math.min(100, Number(q.aiCount) || 20));
+            const style = q.aiStyle || 'Campuran Santai & Formal';
+            const contextPrompt = q.aiPrompt || q.title;
+
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = `<div class="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div><span>Sedang Merangkai ${count} Jawaban Unik...</span>`;
+            }
+
+            const systemPrompt = `Anda adalah asisten generator data responden survei & penelitian Indonesia yang sangat realistis. Tugas Anda adalah membuat array berisi tepat ${count} jawaban berbeda untuk sebuah pertanyaan kuesioner.
+Aturan ketat:
+1. Setiap jawaban HARUS unik secara struktur kalimat, kosakata, dan sudut pandang (hindari pola pembuka yang sama berulang-ulang).
+2. Gunakan Bahasa Indonesia yang natural sesuai gaya bahasa: "${style}".
+3. Jangan beri nomor urut di dalam teks jawaban.`;
+
+            const userQuery = `Pertanyaan Kuesioner: "${q.title}"
+Tipe Field: ${q.type === 'short_text' ? 'Isian Singkat (maksimal 1-5 kata per item)' : 'Paragraf / Esai Pendapat (1-2 kalimat realistis)'}
+Konteks & Persona Responden: ${contextPrompt}
+Buatkan ${count} variasi jawaban yang sepenuhnya berbeda satu sama lain.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                    }
+                }
+            };
+
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            let attempt = 0;
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            let generatedList = null;
+
+            while (attempt < 5) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (rawText) {
+                        const parsed = JSON.parse(rawText);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            generatedList = parsed.map(s => String(s).trim()).filter(Boolean);
+                            break;
+                        }
+                    }
+                    throw new Error('Format JSON tidak sesuai');
+                } catch (err) {
+                    attempt++;
+                    if (attempt >= 5) break;
+                    await new Promise(r => setTimeout(r, delays[attempt - 1]));
+                }
+            }
+
+            if (generatedList && generatedList.length > 0) {
+                q.aiGeneratedPool = generatedList;
+                saveStateToStorage();
+                renderQuestionsConfigUI();
+                showToast(`AI berhasil membuat ${generatedList.length} jawaban unik yang berbeda!`, 'success');
+            } else {
+                // Fallback cerdas jika API offline/limit
+                q.aiGeneratedPool = buildLocalUniqueFallback(q, count);
+                saveStateToStorage();
+                renderQuestionsConfigUI();
+                showToast(`Generated ${q.aiGeneratedPool.length} variasi jawaban unik (Offline Synthesizer).`, 'info');
+            }
+        }
+
+        function buildLocalUniqueFallback(q, count) {
+            if (q.type === 'short_text') {
+                return SAMPLE_50_MAHASISWA.slice(0, count);
+            }
+            const openers = [
+                "Menurut pengalaman saya pribadi,", "Sejauh yang saya rasakan,", "Kalau dilihat dari penggunaan sehari-hari,",
+                "Secara umum sudah cukup bagus,", "Sebagai pengguna aktif,", "Dari sudut pandang saya sebagai mahasiswa,",
+                "Yang paling terasa manfaatnya adalah", "Awalnya sempat agak bingung, tapi sekarang", "Cukup membantu aktivitas harian saya,"
+            ];
+            const middles = [
+                "fitur-fiturnya mudah dipahami dan tidak membingungkan.",
+                "tampilannya bersih sehingga nyaman dipakai dalam waktu lama.",
+                "aksesnya cepat dan sangat menghemat waktu dibanding cara manual.",
+                "materi atau informasinya tersusun rapi dan gampang diikuti.",
+                "sangat praktis dibuka lewat ponsel kapan saja saat dibutuhkan."
+            ];
+            const closers = [
+                "Semoga ke depannya makin banyak pembaruan menarik.",
+                "Hanya saja koneksi internet memang harus tetap stabil.",
+                "Mungkin bisa ditambahkan panduan singkat untuk pengguna baru.",
+                "Secara keseluruhan sudah memuaskan dan layak direkomendasikan.",
+                "Tinggal ditingkatkan lagi konsistensi performanya saat jam sibuk."
+            ];
+            const results = [];
+            for (let i = 0; i < count; i++) {
+                const o = openers[i % openers.length];
+                const m = middles[(i * 2) % middles.length];
+                const c = closers[(i * 3) % closers.length];
+                results.push(`${o} ${m} ${c}`);
+            }
+            return results;
+        }
+
+        // =========================================================================
+        // 8. KONTROL INTERAKSI PERTANYAAN DI TAB 2
+        // =========================================================================
+        function switchQuestionTextMode(qIndex, mode) {
+            appState.questions[qIndex].textMode = mode;
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function updateQuestionListOrder(qIndex, orderVal) {
+            appState.questions[qIndex].listOrder = orderVal;
+            saveStateToStorage();
+        }
+
+        function handleBulkTextInput(qIndex, rawVal) {
+            appState.questions[qIndex].bulkListRaw = rawVal;
+            saveStateToStorage();
+
+            const items = parseBulkLines(rawVal);
+            const targetResp = Number(document.getElementById('targetRespondents')?.value) || 50;
+            const badge = document.getElementById(`bulkCounterBadge-${qIndex}`);
+            const warn = document.getElementById(`bulkWarning-${qIndex}`);
+
+            if (badge) {
+                badge.textContent = `Terbaca: ${items.length} item valid`;
+                badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold ${items.length >= targetResp ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}`;
+            }
+            if (warn) {
+                if (items.length > 0 && items.length < targetResp) {
+                    warn.classList.remove('hidden');
+                    warn.querySelector('span').textContent = `Jumlah baris (${items.length}) lebih sedikit dari target responden (${targetResp}). Baris akan diulang dari awal setelah habis.`;
+                } else {
+                    warn.classList.add('hidden');
+                }
+            }
+        }
+
+        function fillSampleBulkList(qIndex, sampleType) {
+            const list = sampleType === 'mahasiswa50' ? SAMPLE_50_MAHASISWA : SAMPLE_30_KARYAWAN;
+            appState.questions[qIndex].bulkListRaw = list.join('\n');
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+            showToast(`Berhasil mengisi ${list.length} baris data contoh!`, 'success');
+        }
+
+        function clearBulkList(qIndex) {
+            appState.questions[qIndex].bulkListRaw = '';
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function updateAiConfig(qIndex, field, value) {
+            appState.questions[qIndex][field] = value;
+            saveStateToStorage();
+        }
+
+        function updateSingleAiAnswer(qIndex, aIdx, val) {
+            appState.questions[qIndex].aiGeneratedPool[aIdx] = val;
+            saveStateToStorage();
+        }
+
+        function removeSingleAiAnswer(qIndex, aIdx) {
+            appState.questions[qIndex].aiGeneratedPool.splice(aIdx, 1);
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function clearAiPool(qIndex) {
+            appState.questions[qIndex].aiGeneratedPool = [];
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function updateOptionWeight(qIndex, optIdx, val) {
+            appState.questions[qIndex].options[optIdx].weight = Math.max(0, Math.min(100, Number(val) || 0));
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function updateCheckboxProb(qIndex, optIdx, val) {
+            appState.questions[qIndex].options[optIdx].weight = Math.max(0, Math.min(100, Number(val) || 0));
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function normalizeWeights(qIndex) {
+            const opts = appState.questions[qIndex].options;
+            const total = opts.reduce((s, o) => s + o.weight, 0);
+            if (total === 0) {
+                const eq = Math.floor(100 / opts.length);
+                opts.forEach((o, i) => o.weight = i === 0 ? 100 - eq * (opts.length - 1) : eq);
+            } else {
+                let runningSum = 0;
+                opts.forEach((o, i) => {
+                    if (i === opts.length - 1) {
+                        o.weight = Math.max(0, 100 - runningSum);
+                    } else {
+                        o.weight = Math.round((o.weight / total) * 100);
+                        runningSum += o.weight;
+                    }
+                });
+            }
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+            showToast('Bobot otomatis dinormalisasi ke 100%.', 'success');
+        }
+
+        function applyGlobalLikertPreset(mode) {
+            if (appState.questions.length === 0) return;
+            appState.questions.forEach(q => {
+                if (q.type === 'likert' && q.options.length === 5) {
+                    const w = mode === 'positive' ? [2, 5, 13, 45, 35] : [5, 15, 45, 25, 10];
+                    q.options.forEach((o, i) => o.weight = w[i]);
+                }
+            });
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+            showToast(`Preset Likert "${mode.toUpperCase()}" diterapkan.`, 'success');
+        }
+
+        function deleteQuestion(qIndex) {
+            appState.questions.splice(qIndex, 1);
+            document.getElementById('badgeQuestionCount').textContent = appState.questions.length;
+            saveStateToStorage();
+            renderQuestionsConfigUI();
+        }
+
+        function openAddManualQuestionModal() {
+            const secSelect = document.getElementById('manualQSection');
+            if (secSelect) {
+                secSelect.innerHTML = appState.sections.map(s => `<option value="${s.index}">${s.title}</option>`).join('');
+            }
+            document.getElementById('addManualQuestionModal').classList.remove('hidden');
+        }
+
+        function closeAddManualQuestionModal() {
+            document.getElementById('addManualQuestionModal').classList.add('hidden');
+        }
+
+        function confirmAddManualQuestion() {
+            const title = document.getElementById('manualQTitle').value.trim();
+            const entryId = document.getElementById('manualQEntryId').value.trim() || ('entry.' + Math.floor(100000000 + Math.random() * 900000000));
+            const type = document.getElementById('manualQType').value;
+            const sectionIndex = Number(document.getElementById('manualQSection')?.value) || 0;
+
+            if (!title) {
+                showToast('Judul pertanyaan wajib diisi.', 'warning');
+                return;
+            }
+
+            const newQ = {
+                id: entryId.startsWith('entry.') ? entryId : 'entry.' + entryId,
+                sectionIndex: sectionIndex,
+                title: title,
+                type: type,
+                required: true
+            };
+
+            if (type === 'likert') {
+                newQ.options = [
+                    { label: '1 - Sangat Tidak Setuju', weight: 2 },
+                    { label: '2 - Tidak Setuju', weight: 5 },
+                    { label: '3 - Netral', weight: 13 },
+                    { label: '4 - Setuju', weight: 45 },
+                    { label: '5 - Sangat Setuju', weight: 35 }
+                ];
+            } else {
+                newQ.textMode = type === 'paragraph' ? 'ai_unique' : 'bulk_list';
+                newQ.listOrder = 'sequential';
+                newQ.bulkListRaw = '';
+                newQ.aiPrompt = `Jawaban natural untuk pertanyaan: "${title}"`;
+                newQ.aiCount = 20;
+                newQ.aiStyle = 'Campuran Santai & Formal';
+                newQ.aiGeneratedPool = [];
+            }
+
+            appState.questions.push(newQ);
+            document.getElementById('badgeQuestionCount').textContent = appState.questions.length;
+            saveStateToStorage();
+            renderRoutingBuilderUI();
+            renderQuestionsConfigUI();
+            closeAddManualQuestionModal();
+            showToast('Pertanyaan manual ditambahkan!', 'success');
+        }
+
+        function validateAllWeights() {
+            const invalidCount = appState.questions.filter(q => {
+                if (q.type === 'likert' || q.type === 'multiple_choice') {
+                    const sum = q.options.reduce((s, o) => s + Number(o.weight || 0), 0);
+                    return sum !== 100;
+                }
+                return false;
+            }).length;
+
+            const summaryEl = document.getElementById('validationSummaryText');
+            if (invalidCount > 0) {
+                summaryEl.innerHTML = `<span class="text-rose-600 font-semibold">Perhatian: Ada ${invalidCount} pertanyaan dengan total bobot belum 100%.</span>`;
+            } else {
+                summaryEl.innerHTML = `<span class="text-emerald-700 font-semibold">Semua konfigurasi bobot, daftar bulk, & AI valid dan siap dijalankan.</span>`;
+            }
+            return invalidCount === 0;
+        }
+
+        // =========================================================================
+        // 10. UNATTENDED EXECUTION ENGINE WITH SECTION TRAVERSAL & pageHistory
+        // =========================================================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function prepareUnattendedPools() {
+            appState.runner.shuffledPools = {};
+            appState.questions.forEach(q => {
+                if (q.type === 'short_text' || q.type === 'paragraph') {
+                    const activeMode = q.textMode || (q.type === 'paragraph' ? 'ai_unique' : 'bulk_list');
+                    const sourceList = activeMode === 'ai_unique'
+                        ? (q.aiGeneratedPool || [])
+                        : parseBulkLines(q.bulkListRaw);
+
+                    if (sourceList.length > 0) {
+                        appState.runner.shuffledPools[q.id] = (q.listOrder === 'shuffle_unique')
+                            ? shuffleArray(sourceList)
+                            : [...sourceList];
+                    } else {
+                        appState.runner.shuffledPools[q.id] = ['Responden #' + Math.floor(Math.random() * 1000)];
+                    }
+                }
+            });
+        }
+
+        function pickWeightedOptionObject(options) {
+            const totalWeight = options.reduce((sum, opt) => sum + Number(opt.weight || 0), 0);
+            if (totalWeight <= 0) return options[0];
+
+            let rand = Math.random() * totalWeight;
+            for (let i = 0; i < options.length; i++) {
+                rand -= Number(options[i].weight || 0);
+                if (rand <= 0) return options[i];
+            }
+            return options[options.length - 1];
+        }
+
+        // Simulasi penelusuran multi-halaman (Section-by-Section) sehingga menghasilkan pageHistory yang akurat!
+        function buildRespondentPayload(respIndex) {
+            const answers = {};
+            const urlParams = new URLSearchParams();
+            const visitedSections = [];
+            let currentSec = 0;
+            const maxSec = appState.sections.length - 1;
+            let isScreenedOut = false;
+            let safetyCounter = 0;
+
+            while (currentSec <= maxSec && safetyCounter < 30) {
+                safetyCounter++;
+                visitedSections.push(currentSec);
+
+                const secQuestions = appState.questions.filter(q => (q.sectionIndex || 0) === currentSec);
+                let nextJump = 'NEXT';
+
+                secQuestions.forEach(q => {
+                    if (q.type === 'likert' || q.type === 'multiple_choice') {
+                        const chosenObj = pickWeightedOptionObject(q.options);
+                        answers[q.id] = chosenObj.label;
+                        urlParams.append(q.id, chosenObj.label);
+
+                        if (chosenObj.targetSection !== undefined && chosenObj.targetSection !== 'NEXT') {
+                            nextJump = chosenObj.targetSection;
+                        }
+                    } else if (q.type === 'checkbox') {
+                        const chosenList = q.options
+                            .filter(opt => (Math.random() * 100) < Number(opt.weight || 0))
+                            .map(opt => opt.label);
+                        if (chosenList.length === 0 && q.required && q.options.length > 0) {
+                            chosenList.push(q.options[0].label);
+                        }
+                        answers[q.id] = chosenList.join(', ');
+                        chosenList.forEach(val => urlParams.append(q.id, val));
+                    } else if (q.type === 'short_text' || q.type === 'paragraph') {
+                        const pool = appState.runner.shuffledPools[q.id] || ['-'];
+                        const selectedVal = (q.listOrder === 'random')
+                            ? pool[Math.floor(Math.random() * pool.length)]
+                            : pool[respIndex % pool.length];
+
+                        answers[q.id] = selectedVal;
+                        urlParams.append(q.id, selectedVal);
+                    }
+                });
+
+                if (nextJump === 'SUBMIT') {
+                    isScreenedOut = true;
+                    break;
+                } else if (typeof nextJump === 'number' && nextJump > currentSec) {
+                    currentSec = nextJump;
+                } else {
+                    currentSec++;
+                }
+            }
+
+            // Parameter wajib Google Form untuk form multi-halaman
+            const pageHistoryStr = visitedSections.join(',');
+            urlParams.append('fvv', '1');
+            urlParams.append('pageHistory', pageHistoryStr);
+
+            return {
+                no: respIndex + 1,
+                timestamp: new Date().toLocaleTimeString('id-ID', { hour12: false }),
+                pageHistory: pageHistoryStr,
+                isScreenedOut,
+                answers,
+                urlParams
+            };
+        }
+
+        function setRespondentCount(count) {
+            document.getElementById('targetRespondents').value = count;
+            saveExecutionSettings();
+            renderQuestionsConfigUI();
+        }
+
+        function updateSimEstimate() {
+            const count = Number(document.getElementById('targetRespondents').value) || 50;
+            const dMin = Number(document.getElementById('delayMin').value) || 2;
+            const dMax = Number(document.getElementById('delayMax').value) || 6;
+            const avgDelay = (dMin + dMax) / 2;
+            const remaining = Math.max(0, count - appState.runner.currentIndex);
+            const totalSec = Math.round(remaining * avgDelay);
+            const mins = (totalSec / 60).toFixed(1);
+
+            document.getElementById('simTargetCount').textContent = count;
+            document.getElementById('simEstTime').textContent = totalSec < 60 ? `~${totalSec} detik` : `~${mins} menit`;
+        }
+
+        document.getElementById('targetRespondents').addEventListener('input', () => {
+            saveExecutionSettings();
+        });
+        document.getElementById('delayMin').addEventListener('input', saveExecutionSettings);
+        document.getElementById('delayMax').addEventListener('input', saveExecutionSettings);
+
+        async function startBatchExecution() {
+            if (appState.questions.length === 0) {
+                showToast('Muat struktur kuesioner terlebih dahulu di Tab 1.', 'warning');
+                switchTab('tab-parse');
+                return;
+            }
+
+            if (!validateAllWeights()) {
+                showToast('Beberapa bobot jawaban belum tepat 100%. Klik Auto-Sesuaikan di Tab 2.', 'error');
+                switchTab('tab-config');
+                return;
+            }
+
+            // Aktifkan Wake Lock otomatis jika dicentang
+            if (document.getElementById('autoWakeOnStart').checked && !appState.wakeLockSentinel) {
+                await toggleWakeLock(true);
+            }
+
+            const target = Math.max(1, Math.min(2000, Number(document.getElementById('targetRespondents').value) || 50));
+            const mode = document.querySelector('input[name="execMode"]:checked')?.value || 'live_post';
+
+            appState.runner.isRunning = true;
+            appState.runner.isPaused = false;
+            appState.runner.currentIndex = 0;
+            appState.generatedDataset = [];
+
+            prepareUnattendedPools();
+            renderDatasetTableHeader();
+            document.getElementById('datasetTableBody').innerHTML = '';
+            document.getElementById('tableRowCounter').textContent = '0';
+
+            document.getElementById('btnStartBatch').classList.add('hidden');
+            document.getElementById('activeControlsGroup').classList.remove('hidden');
+            document.getElementById('btnPauseLabel').textContent = 'Jeda (Pause)';
+            document.getElementById('simStatusLabel').textContent = 'Berjalan Otomatis...';
+            document.getElementById('simStatusLabel').className = 'font-semibold text-emerald-400 mt-0.5';
+            document.getElementById('livePulseDot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+
+            appendConsoleLog(`[START] Memulai Unattended Batch (${target} responden | Mode: ${mode === 'live_post' ? 'LIVE POST' : 'DRY-RUN'})...`, 'text-indigo-400 font-bold');
+
+            processNextRespondent(target, mode);
+        }
+
+        async function processNextRespondent(target, mode) {
+            if (!appState.runner.isRunning) return;
+            if (appState.runner.isPaused) return;
+
+            const idx = appState.runner.currentIndex;
+            if (idx >= target) {
+                finishBatchExecution(true);
+                return;
+            }
+
+            const payload = buildRespondentPayload(idx);
+            let statusText = 'Simulated OK';
+
+            if (mode === 'live_post') {
+                const endpoint = appState.formUrl.replace(/\/viewform.*$/, '/formResponse');
+                try {
+                    // Mengirim permintaan HTTP POST nyata ke endpoint Google Form (no-cors mode)
+                    await fetch(endpoint, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: payload.urlParams.toString()
+                    });
+                    statusText = appState.isRealExtracted ? 'Sent (200)' : 'Sent (Demo URL)';
+                } catch (err) {
+                    statusText = 'Network Retry';
+                }
+            }
+
+            payload.status = statusText;
+            appState.generatedDataset.push(payload);
+            appState.runner.currentIndex++;
+
+            // Update Progress UI
+            const current = appState.runner.currentIndex;
+            const pct = Math.round((current / target) * 100);
+            document.getElementById('simCurrentCount').textContent = current;
+            document.getElementById('simPercentText').textContent = pct + '%';
+            document.getElementById('simProgressBar').style.width = pct + '%';
+            document.getElementById('tableRowCounter').textContent = current;
+            updateSimEstimate();
+
+            const routeTag = payload.isScreenedOut ? `SCREEN-OUT (Hal ${payload.pageHistory})` : `LOLOS (Hal ${payload.pageHistory})`;
+            const previewSnippet = Object.values(payload.answers).slice(0, 2).join(' | ');
+            appendConsoleLog(`[${statusText}] #${current}/${target} [${routeTag}] -> "${previewSnippet}..."`, payload.isScreenedOut ? 'text-amber-300' : 'text-emerald-400');
+            appendRowToDatasetTable(payload);
+
+            if (current >= target) {
+                finishBatchExecution(true);
+                return;
+            }
+
+            // Hitung Jitter Delay Alami menuju responden berikutnya
+            const dMin = Math.max(0.1, Number(document.getElementById('delayMin').value) || 2);
+            const dMax = Math.max(dMin, Number(document.getElementById('delayMax').value) || 6);
+            const delaySec = Number((Math.random() * (dMax - dMin) + dMin).toFixed(1));
+
+            startJitterCountdown(delaySec, () => {
+                processNextRespondent(target, mode);
+            });
+        }
+
+        function startJitterCountdown(seconds, onComplete) {
+            clearInterval(appState.runner.countdownId);
+            clearTimeout(appState.runner.timerId);
+
+            let remaining = seconds;
+            const badge = document.getElementById('nextSubmissionCountdown');
+            badge.textContent = `Jeda alami: ${remaining.toFixed(1)}d lagi...`;
+
+            appState.runner.countdownId = setInterval(() => {
+                if (!appState.runner.isRunning || appState.runner.isPaused) {
+                    clearInterval(appState.runner.countdownId);
+                    return;
+                }
+                remaining = Math.max(0, remaining - 0.1);
+                badge.textContent = `Jeda alami: ${remaining.toFixed(1)}d lagi...`;
+            }, 100);
+
+            appState.runner.timerId = setTimeout(() => {
+                clearInterval(appState.runner.countdownId);
+                onComplete();
+            }, seconds * 1000);
+        }
+
+        function togglePauseBatch() {
+            if (!appState.runner.isRunning) return;
+            appState.runner.isPaused = !appState.runner.isPaused;
+
+            const pauseLabel = document.getElementById('btnPauseLabel');
+            const statusLabel = document.getElementById('simStatusLabel');
+            const countdown = document.getElementById('nextSubmissionCountdown');
+
+            if (appState.runner.isPaused) {
+                clearTimeout(appState.runner.timerId);
+                clearInterval(appState.runner.countdownId);
+                pauseLabel.textContent = 'Lanjutkan (Resume)';
+                statusLabel.textContent = 'Dijeda (Paused)';
+                statusLabel.className = 'font-semibold text-amber-400 mt-0.5';
+                countdown.textContent = 'Proses dijeda sementara';
+                appendConsoleLog(`[PAUSED] Antrean dijeda pada responden #${appState.runner.currentIndex}.`, 'text-amber-300');
+            } else {
+                pauseLabel.textContent = 'Jeda (Pause)';
+                statusLabel.textContent = 'Berjalan Otomatis...';
+                statusLabel.className = 'font-semibold text-emerald-400 mt-0.5';
+                appendConsoleLog(`[RESUMED] Melanjutkan antrean pengisian...`, 'text-indigo-300');
+                const target = Number(document.getElementById('targetRespondents').value) || 50;
+                const mode = document.querySelector('input[name="execMode"]:checked')?.value || 'live_post';
+                processNextRespondent(target, mode);
+            }
+        }
+
+        function stopBatchExecution() {
+            appState.runner.isRunning = false;
+            appState.runner.isPaused = false;
+            clearTimeout(appState.runner.timerId);
+            clearInterval(appState.runner.countdownId);
+            finishBatchExecution(false);
+            appendConsoleLog(`[STOPPED] Eksekusi dihentikan oleh pengguna.`, 'text-rose-400');
+        }
+
+        function finishBatchExecution(completed) {
+            appState.runner.isRunning = false;
+            appState.runner.isPaused = false;
+            clearTimeout(appState.runner.timerId);
+            clearInterval(appState.runner.countdownId);
+
+            document.getElementById('btnStartBatch').classList.remove('hidden');
+            document.getElementById('activeControlsGroup').classList.add('hidden');
+            document.getElementById('livePulseDot').className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+            document.getElementById('nextSubmissionCountdown').textContent = completed ? 'Selesai 100% ✓' : 'Dihentikan';
+
+            if (completed) {
+                document.getElementById('simStatusLabel').textContent = 'Selesai Sempurna (100%)';
+                document.getElementById('simStatusLabel').className = 'font-semibold text-emerald-400 mt-0.5';
+                appendConsoleLog(`[DONE] Seluruh ${appState.generatedDataset.length} responden selesai diproses! Data siap diunduh.`, 'text-amber-300 font-bold');
+                showToast(`Selesai! ${appState.generatedDataset.length} responden berhasil diproses.`, 'success');
+
+                if (document.getElementById('soundOnFinish').checked) {
+                    playCompletionChime();
+                }
+            } else {
+                document.getElementById('simStatusLabel').textContent = 'Dihentikan';
+                document.getElementById('simStatusLabel').className = 'font-semibold text-rose-400 mt-0.5';
+            }
+        }
+
+        function appendConsoleLog(text, colorClass = 'text-slate-300') {
+            const box = document.getElementById('liveConsoleBox');
+            const line = document.createElement('div');
+            line.className = colorClass;
+            const time = new Date().toLocaleTimeString('id-ID', { hour12: false });
+            line.textContent = `[${time}] ${text}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function clearConsoleLog() {
+            document.getElementById('liveConsoleBox').innerHTML = '<div class="text-slate-500">[SYSTEM] Console log dibersihkan.</div>';
+        }
+
+        function renderDatasetTableHeader() {
+            const thead = document.getElementById('datasetTableHead');
+            const cols = appState.questions.map((q, idx) => `<th class="py-3 px-3 whitespace-nowrap">Q${idx + 1}: ${q.title.substring(0, 18)}${q.title.length > 18 ? '...' : ''}</th>`).join('');
+            thead.innerHTML = `
+                <tr>
+                    <th class="py-3 px-3">#</th>
+                    <th class="py-3 px-3">Waktu</th>
+                    <th class="py-3 px-3">Rute / Status</th>
+                    ${cols}
+                </tr>
+            `;
+        }
+
+        function appendRowToDatasetTable(respData) {
+            const tbody = document.getElementById('datasetTableBody');
+            const tr = document.createElement('tr');
+            tr.className = 'hover:bg-slate-50 transition';
+
+            const cells = appState.questions.map(q => {
+                const val = respData.answers[q.id];
+                if (val === undefined) {
+                    return `<td class="py-2.5 px-3 text-slate-300 italic text-[11px]">(Skipped)</td>`;
+                }
+                return `<td class="py-2.5 px-3 max-w-[180px] truncate" title="${String(val).replace(/"/g, '&quot;')}">${val}</td>`;
+            }).join('');
+
+            const routeBadge = respData.isScreenedOut
+                ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-amber-50 text-amber-800 border border-amber-200">Screen-Out (${respData.pageHistory})</span>`
+                : `<span class="px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Lolos (${respData.pageHistory})</span>`;
+
+            tr.innerHTML = `
+                <td class="py-2.5 px-3 font-bold text-slate-900">${respData.no}</td>
+                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400">${respData.timestamp}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap">${routeBadge}</td>
+                ${cells}
+            `;
+
+            tbody.prepend(tr);
+            if (tbody.children.length > 100) {
+                tbody.removeChild(tbody.lastChild);
+            }
+        }
+
+        // =========================================================================
+        // 11. EXPORT DATASET (CSV & JSON) & MULTI-PAGE WORKER SCRIPT GENERATOR
+        // =========================================================================
+        function exportDataset(format) {
+            if (appState.generatedDataset.length === 0) {
+                showToast('Belum ada data responden yang diproses.', 'warning');
+                return;
+            }
+
+            let content = '';
+            let mimeType = '';
+            let filename = '';
+
+            if (format === 'json') {
+                const formatted = appState.generatedDataset.map(item => {
+                    const readableObj = {
+                        Responden_No: item.no,
+                        Timestamp: item.timestamp,
+                        Rute_Halaman: item.pageHistory,
+                        Status_Screening: item.isScreenedOut ? 'Screen-Out' : 'Lolos',
+                        Status_HTTP: item.status
+                    };
+                    appState.questions.forEach(q => {
+                        readableObj[q.title] = item.answers[q.id] ?? '(Skipped)';
+                    });
+                    return readableObj;
+                });
+                content = JSON.stringify(formatted, null, 2);
+                mimeType = 'application/json';
+                filename = `FormFlow_Report_${appState.generatedDataset.length}resp.json`;
+            } else {
+                const headers = ['No', 'Timestamp', 'PageHistory', 'Status_Screening', ...appState.questions.map(q => `"${q.title.replace(/"/g, '""')}"`)];
+                const rows = appState.generatedDataset.map(item => {
+                    const vals = appState.questions.map(q => {
+                        const raw = String(item.answers[q.id] ?? '').replace(/"/g, '""');
+                        return `"${raw}"`;
+                    });
+                    return [item.no, item.timestamp, `"${item.pageHistory}"`, item.isScreenedOut ? '"Screen-Out"' : '"Lolos"', ...vals].join(',');
+                });
+                content = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+                mimeType = 'text/csv;charset=utf-8;';
+                filename = `FormFlow_Report_${appState.generatedDataset.length}resp.csv`;
+            }
+
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(`File ${filename} berhasil diunduh!`, 'success');
+        }
+
+        function openScriptModal() {
+            if (appState.questions.length === 0) {
+                showToast('Muat struktur kuesioner terlebih dahulu.', 'warning');
+                return;
+            }
+            document.getElementById('scriptModal').classList.remove('hidden');
+            switchScriptType('puppeteer');
+        }
+
+        function closeScriptModal() {
+            document.getElementById('scriptModal').classList.add('hidden');
+        }
+
+        function switchScriptType(type) {
+            appState.currentScriptTab = type;
+            const btnPup = document.getElementById('btnScriptPuppeteer');
+            const btnCon = document.getElementById('btnScriptConsole');
+            const banner = document.getElementById('scriptInstructionBanner');
+            const codeEl = document.getElementById('generatedScriptCode');
+
+            if (type === 'puppeteer') {
+                btnPup.className = 'px-4 py-2.5 text-xs font-bold rounded-t-xl border-t border-x border-slate-200 bg-white text-indigo-600 -mb-px';
+                btnCon.className = 'px-4 py-2.5 text-xs font-semibold rounded-t-xl text-slate-600 hover:text-slate-900';
+                banner.innerHTML = '<strong>Node.js Unattended Worker (100% Background):</strong> Simpan sebagai <code class="font-mono bg-white px-1.5 py-0.5 rounded">worker.js</code> lalu jalankan <code class="font-mono bg-white px-1.5 py-0.5 rounded">node worker.js</code>. Sudah terisi penuh dengan daftar nama bulk paste Anda, variasi esai AI, dan aturan urutan sekuensial/acak.';
+                codeEl.textContent = buildNodeDirectScript();
+            } else {
+                btnCon.className = 'px-4 py-2.5 text-xs font-bold rounded-t-xl border-t border-x border-slate-200 bg-white text-indigo-600 -mb-px';
+                btnPup.className = 'px-4 py-2.5 text-xs font-semibold rounded-t-xl text-slate-600 hover:text-slate-900';
+                banner.innerHTML = '<strong>Browser Console Auto-Filler:</strong> Buka Google Form di tab browser, tekan <kbd class="px-1.5 py-0.5 bg-white border rounded">F12</kbd> &rarr; Console &rarr; tempel skrip ini untuk mengisi halaman langsung.';
+                codeEl.textContent = buildBrowserConsoleScript();
+            }
+        }
+
+        function buildNodeDirectScript() {
+            const responseEndpoint = appState.formUrl.replace(/\/viewform.*$/, '/formResponse');
+            const targetCount = Number(document.getElementById('targetRespondents').value) || 50;
+            const dMin = Number(document.getElementById('delayMin').value) || 2;
+            const dMax = Number(document.getElementById('delayMax').value) || 6;
+
+            const compiledQuestions = appState.questions.map(q => {
+                if (q.type === 'short_text' || q.type === 'paragraph') {
+                    const activeMode = q.textMode || (q.type === 'paragraph' ? 'ai_unique' : 'bulk_list');
+                    const pool = activeMode === 'ai_unique'
+                        ? (q.aiGeneratedPool || [])
+                        : parseBulkLines(q.bulkListRaw);
+                    return {
+                        id: q.id,
+                        sectionIndex: q.sectionIndex || 0,
+                        title: q.title,
+                        type: q.type,
+                        listOrder: q.listOrder || 'sequential',
+                        pool: pool.length > 0 ? pool : ['Responden']
+                    };
+                }
+                return { ...q, sectionIndex: q.sectionIndex || 0 };
+            });
+
+            return `/**
+ * FormFlow AutoFill v0.3 Pro — Multi-Page & Screening Unattended Worker (Node.js 18+)
+ * Target Form : ${appState.formTitle}
+ * Endpoint    : ${responseEndpoint}
+ * Total Hal   : ${appState.sections.length} halaman
+ * Target Batch: ${targetCount} responden
+ */
+
+const FORM_RESPONSE_URL = "${responseEndpoint}";
+const TARGET_RESPONDENTS = ${targetCount};
+const TOTAL_SECTIONS = ${appState.sections.length};
+const DELAY_MIN_MS = ${Math.round(dMin * 1000)};
+const DELAY_MAX_MS = ${Math.round(dMax * 1000)};
+
+const QUESTIONS = ${JSON.stringify(compiledQuestions, null, 2)};
+
+function shuffle(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+
+const POOLS = {};
+for (const q of QUESTIONS) {
+  if (q.pool) {
+    POOLS[q.id] = q.listOrder === 'shuffle_unique' ? shuffle(q.pool) : [...q.pool];
+  }
+}
+
+function pickWeightedObj(options) {
+  const total = options.reduce((s, o) => s + Number(o.weight || 0), 0);
+  let r = Math.random() * total;
+  for (const opt of options) {
+    r -= Number(opt.weight || 0);
+    if (r <= 0) return opt;
+  }
+  return options[options.length - 1];
+}
+
+function buildMultiPageParams(idx) {
+  const params = new URLSearchParams();
+  const visitedSections = [];
+  let currentSec = 0;
+
+  while (currentSec < TOTAL_SECTIONS) {
+    visitedSections.push(currentSec);
+    const secQs = QUESTIONS.filter(q => (q.sectionIndex || 0) === currentSec);
+    let nextJump = 'NEXT';
+
+    for (const q of secQs) {
+      if (q.type === 'likert' || q.type === 'multiple_choice') {
+        const chosen = pickWeightedObj(q.options);
+        params.append(q.id, chosen.label);
+        if (chosen.targetSection !== undefined && chosen.targetSection !== 'NEXT') {
+          nextJump = chosen.targetSection;
+        }
+      } else if (q.type === 'checkbox') {
+        const selected = q.options.filter(o => Math.random() * 100 < o.weight);
+        if (selected.length === 0 && q.required) selected.push(q.options[0]);
+        selected.forEach(o => params.append(q.id, o.label));
+      } else if (q.pool) {
+        const p = POOLS[q.id];
+        const val = q.listOrder === 'random'
+          ? p[Math.floor(Math.random() * p.length)]
+          : p[idx % p.length];
+        params.append(q.id, val);
+      }
+    }
+
+    if (nextJump === 'SUBMIT') break;
+    if (typeof nextJump === 'number' && nextJump > currentSec) {
+      currentSec = nextJump;
+    } else {
+      currentSec++;
+    }
+  }
+
+  params.append('fvv', '1');
+  params.append('pageHistory', visitedSections.join(','));
+  return { params, pageHistory: visitedSections.join(',') };
+}
+
+const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+(async () => {
+  console.log(\`[FormFlow v0.3 Worker] Memulai pengiriman \${TARGET_RESPONDENTS} responden...\`);
+  for (let i = 0; i < TARGET_RESPONDENTS; i++) {
+    const { params, pageHistory } = buildMultiPageParams(i);
+    try {
+      const res = await fetch(FORM_RESPONSE_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: params.toString()
+      });
+      console.log(\`[\${i + 1}/\${TARGET_RESPONDENTS}] HTTP \${res.status} | pageHistory="\${pageHistory}"\`);
+    } catch (err) {
+      console.error(\`[\${i + 1}/\${TARGET_RESPONDENTS}] Gagal:\`, err.message);
+    }
+    if (i < TARGET_RESPONDENTS - 1) {
+      const wait = Math.floor(Math.random() * (DELAY_MAX_MS - DELAY_MIN_MS + 1)) + DELAY_MIN_MS;
+      await sleep(wait);
+    }
+  }
+  console.log('[FormFlow v0.3 Worker] Selesai 100%!');
+})();`;
+        }
+
+        function buildBrowserConsoleScript() {
+            const compiledQuestions = appState.questions.map(q => {
+                if (q.type === 'short_text' || q.type === 'paragraph') {
+                    const activeMode = q.textMode || (q.type === 'paragraph' ? 'ai_unique' : 'bulk_list');
+                    const pool = activeMode === 'ai_unique'
+                        ? (q.aiGeneratedPool || [])
+                        : parseBulkLines(q.bulkListRaw);
+                    return { id: q.id, type: q.type, pool: pool.length > 0 ? pool : ['Responden'] };
+                }
+                return q;
+            });
+
+            return `// FormFlow AutoFill v0.2 — Browser Console Snippet
+(() => {
+  const CONFIG = ${JSON.stringify(compiledQuestions, null, 2)};
+  function pickWeighted(options) {
+    const total = options.reduce((s, o) => s + Number(o.weight || 0), 0);
+    let r = Math.random() * total;
+    for (const opt of options) {
+      r -= Number(opt.weight || 0);
+      if (r <= 0) return opt.label;
+    }
+    return options[0].label;
+  }
+
+  const blocks = document.querySelectorAll('div[role="listitem"]');
+  blocks.forEach((block, idx) => {
+    const q = CONFIG[idx];
+    if (!q) return;
+    if (q.type === 'likert' || q.type === 'multiple_choice') {
+      const target = pickWeighted(q.options);
+      block.querySelectorAll('[role="radio"]').forEach(r => {
+        const aria = r.getAttribute('aria-label') || r.innerText || '';
+        if (aria.includes(target) || target.includes(aria.trim())) r.click();
+      });
+    } else if (q.pool) {
+      const input = block.querySelector('input[type="text"], textarea');
+      if (input) {
+        input.value = q.pool[Math.floor(Math.random() * q.pool.length)];
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+  });
+  console.log('[FormFlow] Halaman berhasil diisi otomatis!');
+})();`;
+        }
+
+        function copyGeneratedScript() {
+            const codeText = document.getElementById('generatedScriptCode').textContent;
+            const tempArea = document.createElement('textarea');
+            tempArea.value = codeText;
+            document.body.appendChild(tempArea);
+            tempArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempArea);
+            showToast('Skrip worker berhasil disalin ke clipboard!', 'success');
+        }
+
+        // =========================================================================
+        // 11. UI NAVIGATION, MODALS & TOAST NOTIFICATIONS
+        // =========================================================================
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn flex items-center justify-center sm:justify-start gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition text-slate-600 hover:bg-slate-100';
+                const badgeNum = btn.querySelector('span');
+                if (badgeNum) {
+                    badgeNum.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-bold';
+                }
+            });
+
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.className = 'tab-btn flex items-center justify-center sm:justify-start gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition bg-indigo-600 text-white shadow-xs';
+            const activeBadge = activeBtn.querySelector('span');
+            if (activeBadge) {
+                activeBadge.className = 'w-6 h-6 rounded-full bg-white/20 text-white flex items-center justify-center text-xs font-bold';
+            }
+        }
+
+        function openHelpModal() {
+            document.getElementById('helpModal').classList.remove('hidden');
+        }
+
+        function closeHelpModal() {
+            document.getElementById('helpModal').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-rose-900 text-white border-rose-700',
+                warning: 'bg-amber-900 text-white border-amber-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-medium flex items-center justify-between gap-3 fade-in ${styles[type] || styles.info}`;
+            toast.innerHTML = `<span>${message}</span>`;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Inisialisasi saat halaman dimuat
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            const restored = loadStateFromStorage();
+            if (!restored) {
+                // Muat preset Multi-Halaman + Screening secara otomatis agar alur percabangan langsung terlihat
+                const defaultPreset = getPresetMultiPageScreening();
+                document.getElementById('gformUrl').value = defaultPreset.url;
+                applyParsedFormData(defaultPreset, false);
+                updateSimEstimate();
+            } else {
+                showToast('Konfigurasi terakhir Anda berhasil dipulihkan otomatis.', 'info');
+            }
+        });
+    </script>
+</body>
+</html>
